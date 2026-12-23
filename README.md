@@ -15,6 +15,7 @@ Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look thro
 - `game.js`: the rules, the map, recipes, neighbors, events and drawing. The numbers to tune are near the top.
 - `house.js`: who you can be, the clothes, the plans and the room inside.
 - `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
+- `pictures.js`: the pictures in the pop-up windows: pantry, plans, crucifix and workbench.
 - `sprites.js`: the people, buildings, plants and train, built in layers.
 - `engine.js`: sound, camera and sprite stacking, from [Paul Bunyan](https://github.com/thecorcoran/LoggingGame).
 - `index.html`: the page, the buttons and the cards.

@@ -239,7 +239,7 @@ const open = f => { panel = f; panelN++; state.mode = 'card'; state.held = false
 const note = (t, b, l = doneLabel()) => open(() => ({ t, b, c: [[l, '', close]] }));
 function bench() {
   const g = state, who = toyFor()[g.toys];
-  open(() => ({ t: 'Grandpa’s workbench', b: 'The vise still works. Every tool has a pencil outline on the wall where it belongs.', c: [
+  open(() => ({ t: 'Grandpa’s workbench', pic: picBench, picH: 250, b: 'The vise still works. Every tool has a pencil outline on the wall where it belongs.', c: [
     ...(who ? [[`Carve a wooden ${['horse', 'locomotive', 'hen'][g.toys]} for ${who}. 1 dry wood`, g.dry < 1 ? 'no dry wood in the shed' : '', () => { g.dry--; g.t = Math.min(g.dayLen - 1, g.t + 6); playMini('Carving for ' + who, ['Rough it out', 'Mind the grain', 'Smooth it'], n => { if (n < 2) return 'It split along the grain. Kindling, then. Try another.'; g.toys++; if (g.w >= 7) peace(1); return g.w < 7 ? 'Hidden behind the paint cans until Christmas.' : `Late for Christmas. ${who} did not mind at all. +1 peace`; }); }]] : []),
     ['Sharpen the axe', g.sharp === g.w ? 'done this week' : '', () => playMini('Sharpening', ['Coarse stone', 'Fine stone', 'Strop'], n => { if (n > 1) g.sharp = g.w; return n > 1 ? 'It shaves the hair on your arm. Trees fall in fewer strokes this week.' : 'Duller than when you started. It happens.'; })], ['Back outside', '', close]] }));
 }

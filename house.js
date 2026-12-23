@@ -34,9 +34,18 @@ const PLANS = [
   { id: 'coop', n: 'A bigger henhouse', logs: 4, shakes: 1, d: 'Two more eggs a week.', done: 'The hens inspected it for an hour and then argued over the best spot.', need: g => g.hensIn ? '' : 'needs hens first' },
   { id: 'porch', n: 'A front porch', logs: 8, shakes: 0, d: '+1 peace every week.', done: 'Everyone sat on it that same night, in coats.' }];
 function plans() {
-  const g = state;
-  open(() => ({ t: 'Grandpa’s plans', b: `A drawer full of drawings, all in his square handwriting.\nIn the woodshed: ${g.green} green logs and ${g.shakes} bundles of cedar shakes.${g.roof < 6 ? '\nCedar goes to the roof first. After that, take it to the woodshed.' : ''}`, c: [
-    ...PLANS.filter(p => !g.built[p.id]).map(p => [`${p.n}: ${[p.logs && p.logs + ' green logs', p.shakes && p.shakes + ' cedar'].filter(Boolean).join(', ')}. ${p.d}`, (p.need && p.need(g)) || (g.green < p.logs || g.shakes < p.shakes ? 'not enough yet' : ''), () => { g.green -= p.logs; g.shakes -= p.shakes; g.built[p.id] = 1; if (p.id === 'little') { g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); peace(2); } AudioFX.playFanfare(); note(p.n, p.done); }]).sort((a, b) => !!a[1] - !!b[1]), ['Close the drawer', '', close]] }));
+  const g = state; planI %= PLANS.length;
+  open(() => { const p = PLANS[planI], short = (p.need && p.need(g)) || (g.green < p.logs || g.shakes < p.shakes ? 'not enough yet' : '');
+    return { t: p.n, pic: picPlans, picH: 262, b: `${p.d}\nTakes ${[p.logs && p.logs + ' green logs', p.shakes && p.shakes + ' cedar shakes'].filter(Boolean).join(' and ')}. In the woodshed: ${g.green} logs, ${g.shakes} shakes.${g.roof < 6 ? ' Cedar goes to the roof first.' : ''}`, c: [
+      ...(g.built[p.id] ? [] : [['Build it', short, () => { g.green -= p.logs; g.shakes -= p.shakes; g.built[p.id] = 1; if (p.id === 'little') { g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); peace(2); } AudioFX.playFanfare(); open(() => ({ t: p.n, pic: picPlans, picH: 262, b: p.done, c: [['Done', '', close]] })); }]]),
+      [`Next drawing (${planI + 1} of ${PLANS.length})`, '', () => { planI = (planI + 1) % PLANS.length; panelN++; AudioFX.playPickup(); }], ['Close the drawer', '', close]] }; });
+}
+// Kneel at the crucifix: light the candles, then pray for someone
+function kneel() {
+  const g = state; candles = [!!g.prayedIn, !!g.prayedIn]; const light = i => { if (candles[i]) return; candles[i] = true; panelN++; tone([[784], [988, 0.12]], 0.7, 'sine', 0.04); };
+  const pray = (who, end) => () => { const first = !g.prayedIn; g.prayedIn = true; if (first) peace(1); tone([[523], [659, 0.3], [784, 0.6]], 1.4, 'sine', 0.045); open(() => ({ t: who, pic: picCrucifix, picH: 340, b: end + (first ? '\n+1 peace' : ''), c: [['Amen', '', close]] })); };
+  open(() => { const all = candles.every(Boolean); return { t: 'Kneel down', pic: picCrucifix, picH: 340, picTap: (x, y) => { if (y > 0.5) light(x < 0.5 ? 0 : 1); }, b: all ? 'The room goes quiet. Who will you pray for?' : 'Tap a candle to light it.', c: all ? [
+    ['For our family', '', pray('For our family', 'Everyone by name, and the baby too.')], ['For the neighbors', '', pray('For the neighbors', 'For Walt’s knees, and Marge, and the Nguyens, and whoever is driving the train tonight.')], ['For those who have died', '', pray('For those who have died', 'Eternal rest grant unto them, O Lord, and let perpetual light shine upon them.')], ['Just stay a while', '', pray('A while', 'You don’t say anything. That is allowed.')], ['Get up', '', close]] : [['Light the candles', '', () => { light(0); light(1); }], ['Get up', '', close]] }; });
 }
 
 // ---------- the room ----------
@@ -52,12 +61,12 @@ function insideContext() {
   if (by('shelf')) return { label: c ? 'Put it all back' : 'Choose a supper', fn: () => { if (c) { if (c.stage === 'chop') { const r = RECIPES.find(r => r.n === c.n); for (const k in r.u) stock(k, r.u[k]); g.cook = null; toast('Back on the shelf.'); } else toast('Too late now. Finish it!'); } else pantry(); } };
   if (by('wardrobe')) return { label: 'Change clothes', fn: wardrobe };
   if (by('desk')) return { label: 'Look at the plans', fn: plans };
-  if (by('altar', 50) && !g.prayedIn) return { label: 'Light a candle and pray', fn: () => { g.prayedIn = true; tone([[784], [988, 0.2], [1175, 0.4]], 1.2, 'sine', 0.04); toast('It is quiet for a whole minute.'); } };
+  if (by('altar', 56)) return { label: 'Kneel at the crucifix', fn: kneel };
   return null;
 }
 function pantry() {
-  const g = state, list = Object.entries(g.pantry).filter(x => x[1]).map(([k, n]) => some(n, k)).join(', ') || 'nothing but salt';
-  open(() => ({ t: 'The pantry', b: `On the shelf: ${list}.` + (g.meals.length ? `\nAlready made: ${g.meals.map(m => m.n.toLowerCase()).join(', ')}.` : ''), c: [
+  const g = state;
+  open(() => ({ t: 'The pantry', pic: picPantry, picH: 254, b: (food() ? 'What will you make?' : 'Nothing but salt.') + (g.meals.length ? `\nAlready made: ${g.meals.map(m => m.n.toLowerCase()).join(', ')}.` : ''), c: [
     ...RECIPES.filter(r => !r.bread || g.starter).map(r => [`${r.n}: ${Object.entries(r.u).map(([k, n]) => some(n, k)).join(', ')}`, g.meals.length >= 3 ? 'you have plenty made' : canCook(r) ? '' : 'not enough yet', () => { for (const k in r.u) stock(k, -r.u[k]); g.cook = { n: r.n, stage: 'chop', oven: /crisp|pie|Sourdough|toast/.test(r.n), score: 0, things: Object.entries(r.u).flatMap(([k, n]) => Array(n).fill(k)).slice(0, 4) }; if (r.bread) g.cook.things.unshift('dough'); close(); toast('Take it to the counter.'); }]).sort((a, b) => !!a[1] - !!b[1]), ['Never mind', '', close]] }));
 }
 function finishCook() { const g = state, c = g.cook, q = c.score >= 1.1 ? 2 : 1; g.cook = null; g.cooked[c.n] = 1; g.meals.push({ n: c.n, q }); AudioFX.playFanfare(); note(c.n, q > 1 ? 'Everyone went quiet, which is the best sound there is at supper. Worth 2 peace tonight, or carry it to a neighbor.' : 'A little lopsided, and all of it eaten. Worth 1 peace tonight, or carry it to a neighbor.'); }
