@@ -1,22 +1,24 @@
 // Sprite stacks for the triangle: people, barn, house, train and the rest.
 // Same method as Paul Bunyan: each layer is a small picture, piled bottom to top. +x is forward.
-function initHomeStacks() {
-  const B = buildSpriteStack, C = drawCirclePixels, H = shadeHex;
-  const person = (skin, hair, top, bottom, o = {}) => B(16, 16, 17, (c, z) => {
-    const l = 0.8 + z / 17 * 0.35;
+function makePerson(skin, hair, top, bottom, o = {}) {
+  const C = drawCirclePixels, H = shadeHex;
+  return buildSpriteStack(18, 18, 18, (c, z) => {
+    c.translate(1, 1); const l = 0.8 + z / 17 * 0.35, hc = o.hatColor || o.hat;
     if (z < 2) { px(c, 7, 4, '#3a2618', 4, 3); px(c, 7, 9, '#3a2618', 4, 3); }
     else if (z < 7) { if (o.skirt) C(c, 8, 8, 4.4 - z * 0.25, H(bottom, l)); else { px(c, 6, 4, H(bottom, l), 4, 3); px(c, 6, 9, H(bottom, l), 4, 3); } }
-    else if (z < 12) { px(c, 6, 4, H(top, l), 5, 8); if (z > 8) { px(c, 6, 2, H(top, l), 4, 2); px(c, 6, 12, H(top, l), 4, 2); } if (z === 7) px(c, 5, 4, '#3a2618', 6, 8); if (o.baby && z > 8) C(c, 11, 8, 2, '#f6ead0'); }
-    else if (z < 15) { C(c, 8, 8, 3.1, H(skin, l)); C(c, 6.6, 8, 2.9, H(hair, l)); if (o.beard && z === 12) px(c, 9, 6, H(hair, l), 3, 5); if (z === 13) { px(c, 10, 6, '#1b1410'); px(c, 10, 9, '#1b1410'); } }
-    else { C(c, 7.5, 8, z === 15 ? 3.3 : 2.4, H(o.hat || hair, l)); if (o.hat && z === 15) px(c, 10, 6, H(o.hat, l), 3, 5); }
+    else if (z < 12) { px(c, 6, 4, H(top, l), 5, 8); if (z > 8) { px(c, 6, 2, H(top, l), 4, 2); px(c, 6, 12, H(top, l), 4, 2); } if (z === 7) px(c, 5, 4, o.skirt ? H(bottom, l) : '#3a2618', 6, 8); if (o.long && z > 8) px(c, 4, 5, H(hair, l), 2, 6); if (o.baby && z > 8) C(c, 11, 8, 2, '#f6ead0'); }
+    else if (z < 15) { C(c, 8, 8, 3.1, H(skin, l)); C(c, 6.6, 8, o.long ? 3.3 : 2.9, H(hair, l)); if (o.beard && z === 12) px(c, 9, 6, H(hair, l), 3, 5); if (z === 13) { px(c, 10, 6, '#1b1410'); px(c, 10, 9, '#1b1410'); } if (o.style === 'kerchief' && z > 12) C(c, 6.4, 8, 3.4, H(hc, l)); }
+    else if (!hc || o.style === 'none') { if (z < 17) C(c, 7.5, 8, z === 15 ? 3.1 : 2.2, H(hair, l)); }
+    else if (o.style === 'straw') { if (z === 15) C(c, 8, 8, 5.6, H(hc, l)); else C(c, 8, 8, z === 16 ? 3 : 2.5, H(z === 16 ? '#6a4a2a' : hc, l)); }
+    else if (o.style === 'knit') { C(c, 7.7, 8, [3.5, 2.9, 1.6][z - 15], H(z === 15 ? '#f4ead2' : hc, l)); }
+    else if (o.style === 'kerchief') { if (z < 17) C(c, 7.4, 8, z === 15 ? 3.4 : 2.4, H(hc, l)); }
+    else if (z < 17) { C(c, 7.5, 8, z === 15 ? 3.3 : 2.4, H(hc, l)); if (z === 15) px(c, 10, 6, H(hc, l), 3, 5); }
   });
-  Stacks.dad = person('#eebc94', '#5a3a22', '#a8763a', '#34507a', { hat: '#7c2f26', beard: 1 });
-  Stacks.rose = person('#f2c6a0', '#8a4a22', '#c8455a', '#3f5a86', { skirt: 1 });
-  Stacks.ben = person('#f2c6a0', '#caa04c', '#3f8a5c', '#5a4a3a', { hat: '#e0a83a' });
+}
+function initHomeStacks() {
+  const B = buildSpriteStack, C = drawCirclePixels, H = shadeHex;
+  const person = makePerson;
   Stacks.josie = person('#f2c6a0', '#caa04c', '#e6b84a', '#e6b84a', { skirt: 1 });
-  Stacks.clare = person('#eebc94', '#6a3f24', '#5b7fae', '#33456b', { skirt: 1 });
-  Stacks.clareBaby = person('#eebc94', '#6a3f24', '#5b7fae', '#33456b', { skirt: 1, baby: 1 });
-
   Stacks.walt = person('#eebc94', '#d8d8d2', '#4a6a52', '#4a5568', { hat: '#3b4a5a', beard: 1 });
   Stacks.marge = person('#f2c6a0', '#e4e2dc', '#9a4f6e', '#54456a', { skirt: 1 });
   Stacks.linh = person('#dba982', '#201a18', '#d9713f', '#3d4b5c');
@@ -31,6 +33,29 @@ function initHomeStacks() {
   Stacks.sprout = B(8, 8, 4, (c, z) => { px(c, 3, 4, '#7dbb58', 2, 1); if (z > 1) px(c, 2, 3, '#8fcf66', 4, 2); });
   Stacks.stake2 = B(5, 5, 10, (c, z) => px(c, 1, 1, H('#a8814f', 0.75 + z * 0.05), 3, 3));
   Stacks.crate = B(14, 10, 6, (c, z) => { px(c, 0, 0, H(z % 2 ? '#a87c4a' : '#8f6638', 0.85 + z * 0.05), 14, 10); if (z > 3) { px(c, 1, 1, '#4a3626', 12, 8); for (let i = 0; i < 4; i++) px(c, 2 + i * 3, 2, ['#e6d7a8', '#d6472a', '#6fa045', '#e0a83a'][i], 2, 6); } });
+
+  Stacks.nana = person('#f0c4a0', '#dcdad4', '#8a5a86', '#4a5a6a', { skirt: 1 });
+  Stacks.papa = person('#e8b48c', '#cfcdc6', '#6d5a3a', '#4a4f58', { hat: '#5a4632' });
+  // Inside the house
+  const box = (w, h, n, f) => B(w, h, n, (c, z) => f(c, z, 0.82 + z / n * 0.28));
+  Stacks.stove = box(26, 18, 26, (c, z, l) => { if (z < 13) { px(c, 1, 1, H(z % 6 === 5 ? '#6a7076' : '#33373b', l), 24, 16); if (z > 3 && z < 9) px(c, 5, 17, '#ff8a2a', 9, 1); } else if (z === 13) { px(c, 0, 0, '#5a6066', 26, 18); C(c, 7, 10, 3.5, '#24272a'); C(c, 18, 10, 3.5, '#24272a'); } else px(c, 11, 1, H('#2c3034', l), 4, 4); });
+  Stacks.pot = box(12, 12, 7, (c, z, l) => { C(c, 6, 6, 4.6, H('#4a6a8a', l)); if (z > 4) C(c, 6, 6, 3.8, z === 6 ? '#e2b15a' : '#2a3a4a'); });
+  Stacks.counter = box(36, 16, 13, (c, z, l) => { if (z < 11) { px(c, 1, 1, H('#e9dfc4', l), 34, 14); if (z > 1 && z < 10) for (const x of [12, 23]) px(c, x, 15, '#a89a78', 1, 1); } else px(c, 0, 0, H('#a5713f', l), 36, 16); if (z === 12) { px(c, 6, 4, '#d9a968', 12, 8); px(c, 25, 4, '#8fb3bd', 8, 8); } });
+  Stacks.shelf = box(26, 10, 28, (c, z, l) => { px(c, 0, 0, H('#8a5f38', l), 26, 2); px(c, 0, 0, H('#8a5f38', l), 1, 10); px(c, 25, 0, H('#8a5f38', l), 1, 10); if (z % 9 === 0) px(c, 0, 0, H('#a5713f', l), 26, 10); else if (z % 9 < 6 && z < 27) for (let i = 0; i < 5; i++) px(c, 2 + i * 5, 3, H(['#c94f3a', '#e0b04a', '#6f9a4a', '#e6d7b8', '#8a5a8a'][(i + (z / 9 | 0) * 2) % 5], l), 3, 5); });
+  Stacks.table = box(46, 28, 12, (c, z, l) => { if (z < 10) for (const [x, y] of [[3, 3], [40, 3], [3, 22], [40, 22]]) px(c, x, y, H('#7a5030', l), 3, 3); else px(c, 0, 0, H('#b67f49', l), 46, 28); });
+  Stacks.plate = box(8, 8, 2, (c, z) => { C(c, 4, 4, 3.4, z ? '#ffffff' : '#c9d2d4'); if (z) C(c, 4, 4, 2, '#e2b15a'); });
+  Stacks.chair = box(10, 10, 14, (c, z, l) => { if (z < 6) for (const [x, y] of [[1, 1], [7, 1], [1, 7], [7, 7]]) px(c, x, y, H('#6b4a30', l), 2, 2); else if (z === 6) px(c, 1, 1, H('#a5713f', l), 8, 8); else px(c, 1, 1, H('#7a5030', l), 1, 8); });
+  Stacks.wardrobe = box(28, 14, 30, (c, z, l) => { px(c, 0, 0, H(z > 27 ? '#6b4a30' : '#8f6238', l), 28, 13); if (z > 2 && z < 27) { px(c, 13, 13, '#4a3220', 1, 1); if (z > 13 && z < 16) { px(c, 11, 13, '#e6c25a', 1, 1); px(c, 16, 13, '#e6c25a', 1, 1); } } });
+  Stacks.desk = box(30, 18, 13, (c, z, l) => { if (z < 10) { px(c, 1, 1, H('#6f4a2c', l), 7, 15); px(c, 22, 1, H('#6f4a2c', l), 7, 15); } else px(c, 0, 0, H('#94643a', l), 30, 18); if (z === 12) { px(c, 5, 3, '#cfe0ea', 18, 11); px(c, 7, 5, '#4a7a9a', 8, 1); px(c, 7, 5, '#4a7a9a', 1, 6); px(c, 7, 10, '#4a7a9a', 12, 1); } });
+  Stacks.bed = box(30, 46, 9, (c, z, l) => { if (z < 4) px(c, 1, 1, H('#7a5030', l), 28, 44); else { px(c, 1, 1, H('#f3ead6', l), 28, 44); if (z > 5) for (let y = 16; y < 45; y += 7) for (let x = 1; x < 29; x += 7) px(c, x, y, H((x + y) % 2 ? '#c4583e' : '#5a7fa6', l), 7, 7); if (z > 6) px(c, 5, 3, '#ffffff', 20, 9); } });
+  Stacks.rocker = box(14, 14, 16, (c, z, l) => { if (z < 6) { px(c, 1, 2, H('#6b4a30', l), 12, 2); px(c, 1, 10, H('#6b4a30', l), 12, 2); } else if (z < 8) px(c, 2, 2, H('#8a5f38', l), 10, 10); else px(c, 1, 2, H('#8a5f38', l), 2, 10); });
+  Stacks.altar = box(16, 8, 24, (c, z, l) => { if (z < 12) px(c, 1, 1, H('#8f6238', l), 14, 6); else if (z === 12) px(c, 0, 0, '#f6efe0', 16, 8); else { if (z < 16) { px(c, 2, 4, '#f6efe0', 1, 2); px(c, 13, 4, '#f6efe0', 1, 2); } if (z === 16) { px(c, 2, 4, '#ffb83a', 1, 2); px(c, 13, 4, '#ffb83a', 1, 2); } px(c, 7, 3, H('#5a3a22', l), 2, 2); if (z === 20) px(c, 4, 3, '#5a3a22', 8, 2); } });
+  Stacks.wallN = box(60, 3, 15, (c, z, l) => px(c, 0, 0, H(z < 2 ? '#b8935f' : z === 14 ? '#fff6e2' : '#dfe3c4', l), 60, 3)); Stacks.wallE = box(3, 60, 15, (c, z, l) => px(c, 0, 0, H(z < 2 ? '#b8935f' : z === 14 ? '#fff6e2' : '#d3d9b6', l), 3, 60));
+  Stacks.swingTree = B(34, 34, 34, (c, z) => { const l = 0.75 + z / 34 * 0.45; if (z < 15) C(c, 17, 17, z < 2 ? 4.4 : 3.2, H('#6b5340', l)); if (z > 12) { const r = Math.sin((z - 11) / 24 * Math.PI) * 14; C(c, 17, 17, r, H(z % 3 ? '#8f9f3c' : '#7c8f36', l)); for (let i = 0; i < 9; i++) { const a = i * 0.7 + z * 0.8; px(c, 17 + Math.cos(a) * r * 0.8, 17 + Math.sin(a) * r * 0.8, H(i % 2 ? '#e0a43a' : '#c4c25a', l), 3, 3); } } });
+  Stacks.swingBare = B(34, 34, 34, (c, z) => { const l = 0.75 + z / 34 * 0.45; if (z < 15) C(c, 17, 17, z < 2 ? 4.4 : 3.2, H('#6b5340', l)); else for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, d = (z - 14) * 0.7; px(c, 17 + Math.cos(a) * d, 17 + Math.sin(a) * d, H('#7a614c', l), z < 24 ? 3 : 1, z < 24 ? 3 : 1); } });
+  Stacks.swingSeat = B(14, 6, 26, (c, z) => { if (z === 0) px(c, 0, 1, '#a5713f', 14, 4); else { px(c, 1, 2, '#e6d3a4', 1, 1); px(c, 12, 2, '#e6d3a4', 1, 1); } });
+  Stacks.coop = box(22, 16, 16, (c, z, l) => { if (z < 4) for (const [x, y] of [[2, 2], [17, 2], [2, 12], [17, 12]]) px(c, x, y, H('#6b4a30', l), 3, 3); else if (z < 11) { px(c, 1, 1, H('#c9583a', l), 20, 14); if (z < 9) px(c, 9, 14, '#241a13', 4, 1); } else px(c, 0, 0, H('#6b4a30', l), 22, 16 - (z - 11) * 2); });
+  Stacks.wagon = box(24, 14, 8, (c, z, l) => { if (z < 4) for (const [x, y] of [[3, 0], [17, 0], [3, 12], [17, 12]]) px(c, x, y, '#2a2420', 4, 2); else { px(c, 1, 1, H('#4f7a4a', l), 22, 12); if (z > 4) px(c, 2, 2, H('#3a5a38', l), 20, 10); } });
 
   Stacks.snag = B(16, 16, 24, (c, z) => {
     const l = 0.75 + z / 24 * 0.45;
@@ -85,7 +110,7 @@ function initHomeStacks() {
     if (z === 25) px(c, 30, 10, '#1d1815', 3, 3);
   });
   Stacks.house = house(false); Stacks.houseRoof = house(true);
-  Stacks.houseWalt = house(true, '#7f9aa6', ['#4d5257', '#43484d'], '#e8dcc0'); Stacks.houseNg = house(true, '#d9a648', ['#5e6b52', '#535f49'], '#2f5f78');
+  Stacks.houseWalt = house(true, '#7f9aa6', ['#4d5257', '#43484d'], '#e8dcc0'); Stacks.cottage = house(true, '#a9bd94', ['#a5673a', '#8f5530'], '#d9a13a'); Stacks.houseNg = house(true, '#d9a648', ['#5e6b52', '#535f49'], '#2f5f78');
   // Grandpa's barn, laid up from old railroad ties, dark and creosoted
   const barn = o => B(38, 34, 27, (c, z) => {
     const l = 0.8 + z / 27 * 0.32;

@@ -8,9 +8,13 @@ A young family moves into the grandparents' house: three acres in a triangle, a 
 
 Walk with the on-screen stick, arrow keys or WASD. One button (or Space) does whatever is in front of you; hold it to keep going. Drag the view, or press Q and E, to turn it.
 
+Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look through the plans for things to build. Click the big maple to ride the swing.
+
 ## Files
 
 - `game.js`: the rules, the map, recipes, neighbors, events and drawing. The numbers to tune are near the top.
+- `house.js`: who you can be, the clothes, the plans and the room inside.
+- `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
 - `sprites.js`: the people, buildings, plants and train, built in layers.
 - `engine.js`: sound, camera and sprite stacking, from [Paul Bunyan](https://github.com/thecorcoran/LoggingGame).
 - `index.html`: the page, the buttons and the cards.
