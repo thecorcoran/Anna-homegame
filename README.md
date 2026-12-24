@@ -6,7 +6,7 @@ A homestead game by Anna.
 
 A young family moves into the grandparents' house: three acres in a triangle, a barn made of railroad ties, and a slow log train along the back line. Get everyone from Michaelmas to Candlemas, warm and still fond of each other.
 
-Walk with the on-screen stick, arrow keys or WASD. One button (or Space) does whatever is in front of you; hold it to keep going. Drag the view, or press Q and E, to turn it.
+Walk with the on-screen stick, arrow keys or WASD. One button (or Space) does whatever is in front of you; hold it to keep going. You see the place through your own eyes: push the stick forward to walk, sideways to turn, and drag to look around. The button under the map switches to the view from above and back.
 
 Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look through the plans for things to build. Click the big maple to ride the swing.
 
@@ -16,6 +16,7 @@ Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look thro
 - `house.js`: who you can be, the clothes, the plans and the room inside.
 - `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
 - `pictures.js`: the pictures in the pop-up windows: pantry, plans, crucifix and workbench.
+- `pov.js`: the walking view. It turns the same blocks into 3D with plain WebGL.
 - `sprites.js`: the people, buildings, plants and train, built in layers.
 - `engine.js`: sound, camera and sprite stacking, from [Paul Bunyan](https://github.com/thecorcoran/LoggingGame).
 - `index.html`: the page, the buttons and the cards.

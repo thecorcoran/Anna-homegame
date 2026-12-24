@@ -46,7 +46,7 @@ function newGame() {
   put('snag', 9, -850, 130); put('maple', 5, -500, 190); put('hazel', 8, -200, 230); put('cedar', 8, -900, 120); put('fir', 8, 150, 1000, 1); put('fir', 28, -960, 150);
   const far = []; while (far.length < 80) { const x = -1100 + rnd() * 2300, y = -1500 + rnd() * 2900; if (!inLand(x, y) && nearOn(LAND, x, y, true).d > 40 && nearOn(RAIL, x, y).d > 85 && nearOn(ROAD, x, y).d > 85 && nearOn(CROSS, x, y).d > 85 && !PATHS.some(q => segD(q, x, y).d < q[4] + 50) && dist(x, y, WALT.x, WALT.y) > 170 && dist(x, y, NG.x, NG.y) > 170 && !far.some(f => dist(f.x, f.y, x, y) < 90)) far.push({ x, y, a: rnd() * 6 }); }
   const sticks = []; for (let i = 0; i < 9; i++) { const [x, y] = spot(-700, 150, 40); sticks.push({ k: 'dry', x, y, a: rnd() * 6 }); }
-  state = { v: 5, who: 'dad', looks: JSON.parse(JSON.stringify(LOOKS)), scene: 'out', cook: null, built: {}, shakes: 0, swung: false, highest: 0, swungWeek: -1, mode: 'title', w: 0, t: 0, dayLen: DAY, cameraAngle: 0.3, targetCameraAngle: 0.3, camX: HOUSE.x, camY: HOUSE.y, zoom: 1, shake: 0,
+  state = { v: 5, pov: povReady(), pitch: 0, who: 'dad', looks: JSON.parse(JSON.stringify(LOOKS)), scene: 'out', cook: null, built: {}, shakes: 0, swung: false, highest: 0, swungWeek: -1, mode: 'title', w: 0, t: 0, dayLen: DAY, cameraAngle: 0.3, targetCameraAngle: 0.3, camX: HOUSE.x, camY: HOUSE.y, zoom: 1, shake: 0,
     p: { x: HOUSE.x, y: HOUSE.y + 95, a: 1.57, vx: 0, vy: 0, swing: 0, cool: 0, walk: 0 }, kids: [{ n: 'rose', x: HOUSE.x - 45, y: HOUSE.y + 110, a: 0 }, { n: 'ben', x: HOUSE.x - 65, y: HOUSE.y + 130, a: 0 }],
     trees, far, stumps: [], seedlings: [], falling: [], items: sticks, load: [], parts: [], plots: Array.from({ length: 12 }, (_, i) => ({ crop: 'potato', age: 9, x: GARDEN.x - 54 + (i % 4) * 36, y: GARDEN.y - 36 + Math.floor(i / 4) * 36, eat: 0, weed: false })),
     apples: 6, deer: [{ x: -200, y: -200, a: 0, t: 0 }, { x: 60, y: -350, a: 2, t: 2 }], hens: [],
@@ -136,12 +136,14 @@ function update(dt) {
   if (g.mode === 'title') g.targetCameraAngle += dt * 0.12;
   if (g.mode !== 'play') return;
   if (g.scene === 'in') return updateInside(dt);
-  if (g.keys.KeyQ) g.targetCameraAngle -= dt * 1.9; if (g.keys.KeyE) g.targetCameraAngle += dt * 1.9;
+  const side = g.pov ? -1 : 1; if (g.keys.KeyQ) g.targetCameraAngle -= dt * 1.9 * side; if (g.keys.KeyE) g.targetCameraAngle += dt * 1.9 * side;
   g.t += dt; g.time = (g.time || 0) + dt;
   let ix = g.joy.x, iy = g.joy.y; const K = g.keys;
   if (K.KeyW || K.ArrowUp) iy--; if (K.KeyS || K.ArrowDown) iy++; if (K.KeyA || K.ArrowLeft) ix--; if (K.KeyD || K.ArrowRight) ix++;
+  if (g.pov) { g.targetCameraAngle -= Math.max(-1, Math.min(1, ix)) * dt * 2; ix = 0; }
   const len = Math.hypot(ix, iy); p.moving = len > 0.08;
   if (p.moving) { ix /= Math.max(1, len); iy /= Math.max(1, len); const c = Math.cos(-g.cameraAngle), s = Math.sin(-g.cameraAngle), wx = ix * c - iy * s, wy = ix * s + iy * c, v = 190 - g.load.length * 3; p.vx = wx * v; p.vy = wy * v; p.a = Math.atan2(wy, wx); p.walk += dt * 11; } else { p.vx *= 0.7; p.vy *= 0.7; }
+  if (g.pov) p.a = povYaw();
   let nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
   const push = (o, r) => { const d = dist(nx, ny, o.x, o.y); if (d < r && d > 0.01) { nx = o.x + (nx - o.x) / d * r; ny = o.y + (ny - o.y) / d * r; } };
   for (const t of g.trees) { push(t, 13 + KIND[t.type].r * 0.7); if (t.wob > 0) t.wob = Math.max(0, t.wob - dt * 1.3); if (t.fl > 0) t.fl -= dt; }
@@ -191,7 +193,7 @@ function sunday(work) {
   if (g.peace <= 0) { g.over = 'town'; return; }
   g.report = null; g.w++; if (g.w >= WEEKS.length) { g.over = 'home'; return; }
   Object.assign(g, { scene: 'out', cook: null, prayedIn: false, t: 0, dayLen: DAY + (work ? 22 : 0), train: null, trained: false, trainAt: 14 + (g.w * 17) % 40, visited: {}, milked: false, played: false, hide: null, waved: false, bell: 0, prayed: false, still: 0, warned: false, held: false });
-  Object.assign(g.p, { x: HOUSE.x, y: HOUSE.y + 95, vx: 0, vy: 0, a: 1.57 }); g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; k.home = (g.w === 8 || g.w === 9) && i === 0; });
+  Object.assign(g.p, { x: HOUSE.x, y: HOUSE.y + 95, vx: 0, vy: 0, a: 1.57 }); if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; k.home = (g.w === 8 || g.w === 9) && i === 0; });
   g.items = g.items.filter(i => i.k !== 'mushroom'); mushrooms();
   g.plots.forEach((o, i) => { if (o.crop === 'potato' && g.w > 5) o.crop = null; o.eat = 0; if (!o.weed) o.age++; if (o.crop && o.crop !== 'potato' && g.w < 8) o.weed = o.weed || (i * 7 + g.w * 5) % 4 === 0; if (g.fr.ng >= 4) o.weed = false; });
   if (g.built.little) { g.dry += 2; if (g.w % 2 === 0 && g.meals.length < 3) g.meals.push({ n: ['Nana’s pot roast', 'Nana’s pierogi', 'Nana’s chicken and dumplings'][(g.w / 2) % 3], q: 2 }); }
@@ -265,11 +267,9 @@ function visit(who) {
 // ---------- drawing ----------
 let canvas, ctx, reduced = false, renderScale = 1;
 function resizeCanvas() { const d = Math.min(window.devicePixelRatio || 1, 1.5) * renderScale; canvas.width = innerWidth * d; canvas.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
-function render() {
-  if (closeup) return closeup.draw(ctx, innerWidth, innerHeight);
-  if (state.scene === 'in') return renderInside();
-  const g = state, w = innerWidth, h = innerHeight, sk = reduced ? 0 : g.shake, cx = w / 2 + (Math.random() - 0.5) * sk, cy = h * 0.52 + (Math.random() - 0.5) * sk, zoom = g.zoom, A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), snow = g.w >= 9 ? 1 : g.w >= 7 ? 0.45 : 0;
-  ctx.fillStyle = '#17331f'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
+// The ground, painted from above. The walking view uses the same painting as its floor.
+function paintGround(snow, vs) {
+  const g = state;
   const poly = (...q) => { ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
   const tri = () => poly(...LAND), line = (q, c, lw, dash) => { ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.setLineDash(dash || []); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]); };
   // the neighbors' ground, the road, the railroad
@@ -277,7 +277,7 @@ function render() {
   for (const q of [CROSS, ROAD]) { line(q, '#6a6a5c', 112); line(q, '#4a4c4a', 92); } for (const q of [CROSS, ROAD]) line(q, '#d8b84a', 4, [46, 44]);
   tri(); ctx.fillStyle = '#35613c'; ctx.fill(); ctx.save(); tri(); ctx.clip();
   poly([-700, 190], [-330, 150], [-80, 210], [140, 170], [330, 250], [390, 480], [470, 700], [470, 1200], [-700, 1200]); ctx.fillStyle = '#7d9a45'; ctx.fill();
-  const vs = Math.max(w, h) / zoom; for (let x = -540; x < 540; x += 90) for (let y = -1080; y < 1130; y += 90) if (((x + y) / 90) % 2 === 0 && Math.abs(x - g.camX) < vs && Math.abs(y - g.camY) < vs) { ctx.fillStyle = y < 170 ? 'rgba(20,50,28,.28)' : 'rgba(170,185,80,.22)'; ctx.fillRect(x, y, 90, 90); }
+  for (let x = -540; x < 540; x += 90) for (let y = -1080; y < 1130; y += 90) if (((x + y) / 90) % 2 === 0 && Math.abs(x - g.camX) < vs && Math.abs(y - g.camY) < vs) { ctx.fillStyle = y < 170 ? 'rgba(20,50,28,.28)' : 'rgba(170,185,80,.22)'; ctx.fillRect(x, y, 90, 90); }
   ctx.strokeStyle = '#a58e68'; ctx.lineCap = 'round'; ctx.lineWidth = 46; ctx.beginPath(); ctx.moveTo(-600, 730); ctx.quadraticCurveTo(-380, 700, HOUSE.x, HOUSE.y + 100); ctx.stroke(); ctx.lineWidth = 20; ctx.strokeStyle = '#93805b'; ctx.beginPath(); ctx.moveTo(HOUSE.x + 20, HOUSE.y + 100); ctx.quadraticCurveTo(-120, 560, SHED.x, SHED.y + 70); ctx.moveTo(HOUSE.x + 20, HOUSE.y + 105); ctx.quadraticCurveTo(20, 600, BARN.x - 20, BARN.y + 110); ctx.stroke();
   ctx.fillStyle = '#5b4029'; ctx.fillRect(GARDEN.x - 78, GARDEN.y - 58, 156, 116); ctx.fillStyle = '#6f5034'; for (let i = 0; i < 3; i++) ctx.fillRect(GARDEN.x - 72, GARDEN.y - 43 + i * 36, 144, 14);
   if (g.built.porch) { ctx.fillStyle = '#9a6f42'; ctx.fillRect(HOUSE.x - 66, HOUSE.y + 40, 132, 34); ctx.fillStyle = '#7f5832'; for (let i = 0; i < 9; i++) ctx.fillRect(HOUSE.x - 66 + i * 15, HOUSE.y + 40, 2, 34); }
@@ -287,14 +287,10 @@ function render() {
   ctx.lineWidth = 34; ctx.lineCap = 'round'; ctx.strokeStyle = '#a58e68'; ctx.beginPath(); ctx.moveTo(-500, 722); ctx.lineTo(-655, 738); ctx.moveTo(-770, 745); ctx.lineTo(-970, 755); ctx.moveTo(-150, 1030); ctx.lineTo(-150, 1395); ctx.quadraticCurveTo(-140, 1425, -20, 1420); ctx.stroke();
   line(RAIL, '#80776a', 68); line(RAIL, '#46352a', 50, [11, 15]); line(RAIL, '#d3cec2', 32); line(RAIL, '#5b4d40', 24); line(RAIL, '#46352a', 24, [11, 15]);
   tri(); ctx.strokeStyle = '#a3845a'; ctx.lineWidth = 4; ctx.stroke();
-  const ring = (o, r, c) => { ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.setLineDash([12, 10]); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); };
-  const L = g.load; if (L.includes('dry') || L.includes('green')) ring(SHED, 95, '#ffd77a'); if (L.includes('green') && !g.braced && !g.ruin) ring(BARN, 122, '#ffd77a'); if (L.includes('pole') && g.braced && !g.hensIn) ring(BARN, 122, '#ffd77a'); if (L.some(k => EDIBLE[k]) || L.includes('cedar') && g.roof < 6) ring(HOUSE, 114, '#ffd77a');
-  if (L.includes('pole') && g.hensIn && g.fence < 4) ring(GARDEN, 118, '#ffd77a');
-  if (g.t > g.dayLen - 18 && g.mode === 'play') ring(HOUSE, 205, '#ffb347');
-  if (g.still > 0) { ctx.beginPath(); ctx.arc(g.p.x, g.p.y, 36, -1.57, -1.57 + g.still / 3 * 6.28); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 7; ctx.stroke(); }
-  ctx.restore();
-
-  const R = [], add = (s, x, y, a, sc, gap, o = {}) => { const q = worldToScreen(x, y, cx, cy, co, si, zoom), m = 220 + (o.wide || 0); if (q.sx < -m || q.sx > w + m || q.sy < -60 || q.sy > h + m) return; R.push([q.depth + (o.d || 0), () => drawStackObject(Stacks[s], q.sx, q.sy, a + A, sc, gap, zoom, o)]); };
+}
+// Everything standing on the land. Each view brings its own way to add a thing.
+function sceneOut(add, co, si) {
+  const g = state, L = g.load;
   for (const t of g.trees) { const k = KIND[t.type]; let s = k.stack; if (t.type === 'maple' && g.w > 2) s = 'mapleBare'; if (t.type === 'hazel' && g.w > 2) s = 'hazelBare'; add(s, t.x, t.y, t.a, k.scale, k.gap, { wobble: t.wob, wobbleX: t.wx * co - t.wy * si, wobbleY: t.wx * si + t.wy * co, hitFlash: t.fl }); }
   for (const t of g.far) add('fir', t.x, t.y, t.a, 2.9, 3);
   for (const t of g.stumps) add(t.stool ? 'stool' : 'stump', t.x, t.y, t.a, 2.3, 1.8); for (const t of g.seedlings) add('seedling', t.x, t.y, t.a, 2, 2);
@@ -313,8 +309,25 @@ function render() {
   if (g.built.little) { add('cottage', LITTLE.x, LITTLE.y, 0, 2.5, 2.4); add('nana', LITTLE.x + 40, LITTLE.y + 66, 1.4, 1.9, 1.9); add('papa', LITTLE.x - 42, LITTLE.y + 68, 1.8, 2, 2); }
   if (g.built.coop) add('coop', BARN.x + 98, BARN.y + 92, -0.3, 2.2, 2.2); if (g.hide) add('josie', g.hide.x, g.hide.y, 1, 1.3, 1.4, { zOffset: Math.max(0, Math.sin(T * 5)) * 4 }); else add('josie', JOSIE.x + Math.sin(T * 0.7) * 8, JOSIE.y, 1 + Math.sin(T * 0.7), 1.3, 1.4);
   const p = g.p; add('me_' + g.who, p.x, p.y, p.a + (p.swing > 0 ? Math.sin(p.swing * 28) * 0.7 : 0), SIZE[g.who], SIZE[g.who], { zOffset: bob(p.moving, p.walk) });
-  if (g.barnOpen) { const bx = p.x + Math.cos(p.a) * 34, by = p.y + Math.sin(p.a) * 34; add(g.built.wagon ? 'wagon' : 'barrow', bx, by, p.a, 2, 1.8); L.slice(0, 14).forEach((k, i) => add(ITEM[k], bx, by, p.a, 1.4, 1.3, { zOffset: 9 + Math.floor(i / 2) * 5 + i % 2, noShadow: 1, d: 0.5 })); } else L.slice(0, 10).forEach((k, i) => add(ITEM[k], p.x, p.y, p.a + 1.57, 1.5, 1.3, { zOffset: 38 + i * 6, noShadow: 1, d: 0.5 }));
+  if (g.barnOpen) { const bx = p.x + Math.cos(p.a) * (g.pov ? 62 : 34), by = p.y + Math.sin(p.a) * (g.pov ? 62 : 34); add(g.built.wagon ? 'wagon' : 'barrow', bx, by, p.a, 2, 1.8); L.slice(0, 14).forEach((k, i) => add(ITEM[k], bx, by, p.a, 1.4, 1.3, { zOffset: 9 + Math.floor(i / 2) * 5 + i % 2, noShadow: 1, d: 0.5 })); } else L.slice(0, 10).forEach((k, i) => add(ITEM[k], p.x, p.y, p.a + 1.57, 1.5, 1.3, { zOffset: 38 + i * 6, noShadow: 1, d: 0.5 }));
   if (g.train) for (let i = 0; i < 7; i++) { const c = onRail(g.train.s - i * 188); add(i ? 'logcar' : 'loco', c.x, c.y, c.a, 3, 2.6, { wide: 100, noShadow: 1 }); }
+}
+function render() {
+  if (closeup) return closeup.draw(ctx, innerWidth, innerHeight);
+  if (povOn()) return renderPOV();
+  if (state.scene === 'in') return renderInside();
+  const g = state, w = innerWidth, h = innerHeight, sk = reduced ? 0 : g.shake, cx = w / 2 + (Math.random() - 0.5) * sk, cy = h * 0.52 + (Math.random() - 0.5) * sk, zoom = g.zoom, A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), snow = g.w >= 9 ? 1 : g.w >= 7 ? 0.45 : 0;
+  ctx.fillStyle = '#17331f'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
+  paintGround(snow, Math.max(w, h) / zoom);
+  const ring = (o, r, c) => { ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.setLineDash([12, 10]); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); };
+  const L = g.load; if (L.includes('dry') || L.includes('green')) ring(SHED, 95, '#ffd77a'); if (L.includes('green') && !g.braced && !g.ruin) ring(BARN, 122, '#ffd77a'); if (L.includes('pole') && g.braced && !g.hensIn) ring(BARN, 122, '#ffd77a'); if (L.some(k => EDIBLE[k]) || L.includes('cedar') && g.roof < 6) ring(HOUSE, 114, '#ffd77a');
+  if (L.includes('pole') && g.hensIn && g.fence < 4) ring(GARDEN, 118, '#ffd77a');
+  if (g.t > g.dayLen - 18 && g.mode === 'play') ring(HOUSE, 205, '#ffb347');
+  if (g.still > 0) { ctx.beginPath(); ctx.arc(g.p.x, g.p.y, 36, -1.57, -1.57 + g.still / 3 * 6.28); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 7; ctx.stroke(); }
+  ctx.restore();
+
+  const R = [], add = (s, x, y, a, sc, gap, o = {}) => { const q = worldToScreen(x, y, cx, cy, co, si, zoom), m = 220 + (o.wide || 0); if (q.sx < -m || q.sx > w + m || q.sy < -60 || q.sy > h + m) return; R.push([q.depth + (o.d || 0), () => drawStackObject(Stacks[s], q.sx, q.sy, a + A, sc, gap, zoom, o)]); };
+  const T = g.time || 0; sceneOut(add, co, si);
   for (const f of g.falling) { const q = worldToScreen(f.x, f.y, cx, cy, co, si, zoom); R.push([q.depth, () => drawFallingTree(f, q.sx, q.sy, co, si, zoom)]); }
   R.sort((a, b) => a[0] - b[0]); for (const r of R) r[1]();
   if (g.train && g.w === 7) for (let i = 0; i < 60; i++) { const c = onRail(g.train.s + 90 - i * 20), q = worldToScreen(c.x - Math.sin(c.a) * 26, c.y + Math.cos(c.a) * 26, cx, cy, co, si, zoom); ctx.fillStyle = ['#ff5a4a', '#ffd24a', '#5fe07a', '#6ab8ff'][(i + Math.floor(T * 2)) % 4]; ctx.beginPath(); ctx.arc(q.sx, q.sy - 32 * zoom, 3.4 * zoom, 0, 7); ctx.fill(); }
@@ -335,4 +348,4 @@ function renderMap(m) {
 
 function moveOldSave(o) { newGame(); const g = state; for (const k of ['w', 'dry', 'green', 'peace', 'roof', 'posts', 'poles', 'barnOpen', 'braced', 'hensIn', 'ruin', 'feasts', 'sundays', 'waves', 'angelus', 'suppers', 'smoke', 'baby', 'apples', 'report', 'q', 'over', 'mode']) if (k in o) g[k] = o[k]; g.pantry = { potato: o.food || 0 }; g.fr.walt = Math.min(3, o.friends || 0); g.starter = g.fr.walt > 1; const n = (o.potatoes || []).length; g.plots.forEach((p, i) => { if (i >= n) p.crop = null; }); if (g.hensIn) g.hens = Array.from({ length: 6 }, (_, i) => ({ x: BARN.x - 60 + i * 24, y: BARN.y + 95, a: i, t: i * 0.4 })); }
 // Saves from the last version keep everything and gain the new parts
-function growSave(o) { newGame(); Object.assign(state, o, { v: 5 }); state.kids.forEach(k => { if (!LOOKS[k.n]) k.n = 'ben'; }); state.trees = state.trees.filter(t => dist(t.x, t.y, SWING.x, SWING.y) > 95 && dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); dressAll(); }
+function growSave(o) { newGame(); Object.assign(state, { pov: true, pitch: 0 }, o, { v: 5 }); state.kids.forEach(k => { if (!LOOKS[k.n]) k.n = 'ben'; }); state.trees = state.trees.filter(t => dist(t.x, t.y, SWING.x, SWING.y) > 95 && dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); dressAll(); }

@@ -50,8 +50,8 @@ function kneel() {
 
 // ---------- the room ----------
 const ROOM = { w: 240, h: 170 }, F = { shelf: [-190, -138], counter: [-92, -134], stove: [12, -132], altar: [100, -146], wardrobe: [186, -138], table: [-50, 14], desk: [190, 40], bed: [186, 122], rocker: [-190, 40], door: [0, 160] };
-function goIn() { const g = state; g.scene = 'in'; Object.assign(g.p, { x: 0, y: 128, vx: 0, vy: 0, a: -1.57 }); g.camX = 0; g.camY = 70; g.targetCameraAngle = g.cameraAngle = 0.18; AudioFX.playChop(false); if (g.load.some(k => EDIBLE[k])) { g.load = g.load.filter(k => !(EDIBLE[k] && (stock(k, 1), true))); AudioFX.playPickup(); } if (!g.wasIn) { g.wasIn = true; toast('Start at the pantry shelf to make supper. The wardrobe and Grandpa’s plans are to the right.'); } }
-function goOut() { const g = state; g.scene = 'out'; Object.assign(g.p, { x: DOOR.x, y: DOOR.y + 24, vx: 0, vy: 0, a: 1.57 }); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
+function goIn() { const g = state; g.scene = 'in'; Object.assign(g.p, { x: 0, y: 128, vx: 0, vy: 0, a: -1.57 }); g.camX = 0; g.camY = 70; g.targetCameraAngle = g.cameraAngle = 0.18; if (g.pov) facePOV(-1.57); AudioFX.playChop(false); if (g.load.some(k => EDIBLE[k])) { g.load = g.load.filter(k => !(EDIBLE[k] && (stock(k, 1), true))); AudioFX.playPickup(); } if (!g.wasIn) { g.wasIn = true; toast('Start at the pantry shelf to make supper. The wardrobe and Grandpa’s plans are to the right.'); } }
+function goOut() { const g = state; g.scene = 'out'; Object.assign(g.p, { x: DOOR.x, y: DOOR.y + 24, vx: 0, vy: 0, a: 1.57 }); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
 const by = (k, r = 74) => dist(state.p.x, state.p.y, F[k][0], F[k][1]) < r;
 const STAGE = { chop: 'counter', cook: 'stove', serve: 'table' };
 function insideContext() {
@@ -73,10 +73,12 @@ function finishCook() { const g = state, c = g.cook, q = c.score >= 1.1 ? 2 : 1;
 
 function updateInside(dt) {
   const g = state, p = g.p, K = g.keys; g.t += dt * 0.25; g.time = (g.time || 0) + dt;
-  if (K.KeyQ) g.targetCameraAngle -= dt * 1.9; if (K.KeyE) g.targetCameraAngle += dt * 1.9;
+  const side = g.pov ? -1 : 1; if (K.KeyQ) g.targetCameraAngle -= dt * 1.9 * side; if (K.KeyE) g.targetCameraAngle += dt * 1.9 * side;
   let ix = g.joy.x, iy = g.joy.y; if (K.KeyW || K.ArrowUp) iy--; if (K.KeyS || K.ArrowDown) iy++; if (K.KeyA || K.ArrowLeft) ix--; if (K.KeyD || K.ArrowRight) ix++;
+  if (g.pov) { g.targetCameraAngle -= Math.max(-1, Math.min(1, ix)) * dt * 2; ix = 0; }
   const len = Math.hypot(ix, iy); p.moving = len > 0.08; p.cool -= dt;
   if (p.moving) { ix /= Math.max(1, len); iy /= Math.max(1, len); const c = Math.cos(-g.cameraAngle), s = Math.sin(-g.cameraAngle), wx = ix * c - iy * s, wy = ix * s + iy * c; p.a = Math.atan2(wy, wx); p.walk += dt * 11; p.x += wx * 140 * dt; p.y += wy * 140 * dt; }
+  if (g.pov) p.a = povYaw();
   p.x = Math.max(-ROOM.w + 18, Math.min(ROOM.w - 18, p.x)); p.y = Math.max(-ROOM.h + 18, Math.min(ROOM.h - 14, p.y));
   for (const [k, hw, hh] of [['shelf', 38, 22], ['counter', 50, 28], ['stove', 38, 30], ['altar', 26, 20], ['wardrobe', 42, 26], ['table', 60, 40], ['desk', 42, 30], ['bed', 40, 46], ['rocker', 22, 22]]) { const dx = p.x - F[k][0], dy = p.y - F[k][1], ox = hw + 6 - Math.abs(dx), oy = hh + 6 - Math.abs(dy); if (ox > 0 && oy > 0) { if (ox < oy) p.x += ox * Math.sign(dx || 1); else p.y += oy * Math.sign(dy || 1); } }
   p.x = Math.max(-ROOM.w + 18, Math.min(ROOM.w - 18, p.x)); p.y = Math.max(-ROOM.h + 18, Math.min(ROOM.h - 14, p.y));
@@ -84,12 +86,24 @@ function updateInside(dt) {
   if (!g.warned && g.t > g.dayLen - 18) { g.warned = true; toast('It’s getting dark out.'); }
   if (g.t >= g.dayLen) dusk();
 }
-function renderInside() {
-  const g = state, w = innerWidth, h = innerHeight, cx = w / 2, cy = h * (w < 600 ? 0.6 : 0.54), zoom = g.zoom * 1.3, A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), T = g.time || 0;
-  ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
+function paintFloor() {
   ctx.fillStyle = '#b98a56'; ctx.fillRect(-ROOM.w, -ROOM.h, ROOM.w * 2, ROOM.h * 2); ctx.fillStyle = '#a97b49'; for (let i = 0; i < 17; i++) { ctx.fillRect(-ROOM.w, -ROOM.h + i * 20, ROOM.w * 2, 2); for (let j = 0; j < 4; j++) ctx.fillRect(-ROOM.w + ((i * 77 + j * 130) % 480), -ROOM.h + i * 20, 2, 20); }
   ctx.fillStyle = '#d9d2bd'; ctx.fillRect(-ROOM.w, -ROOM.h, 300, 92); ctx.fillStyle = '#b8c4b0'; for (let x = 0; x < 13; x++) for (let y = 0; y < 4; y++) if ((x + y) % 2) ctx.fillRect(-ROOM.w + x * 23, -ROOM.h + y * 23, 23, 23);
   ctx.fillStyle = '#8f3f34'; ctx.beginPath(); ctx.ellipse(108, 78, 62, 44, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#e2c27a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(108, 78, 50, 34, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#6a5a44'; ctx.fillRect(-34, 142, 68, 24);
+}
+function sceneIn(add) {
+  const g = state, T = g.time || 0;
+  const put = (k, s, sc, gap, a = 0, o) => add(s || k, F[k][0], F[k][1], a, sc, gap, o); put('shelf', 0, 2.8, 2.6); put('counter', 0, 2.7, 2.5); put('stove', 0, 2.7, 2.5); put('altar', 0, 2.3, 2.2); put('wardrobe', 0, 2.8, 2.6); put('table', 0, 2.5, 2.2); put('desk', 0, 2.6, 2.4); put('bed', 0, 2, 2.2, 1.57); put('rocker', 0, 2.4, 2.2, 0.3 + Math.sin(T * 1.6) * 0.06);
+  for (const [x, y, a] of [[-88, 58, -1.57], [-46, 60, -1.57], [-88, -32, 1.57], [-46, -32, 1.57], [-122, 14, 0]]) add('chair', x, y, a, 2.1, 2);
+  if (g.meals.length || g.cook && g.cook.stage === 'serve') add('pot', F.table[0], F.table[1], 0, 2, 2, { zOffset: 26, noShadow: 1, d: 2 }); if (g.cook && g.cook.stage === 'cook') add('pot', F.stove[0] - 14, F.stove[1], 0, 2, 2, { zOffset: 34, noShadow: 1, d: 2 });
+  if (g.meals.length) for (const [x, y] of [[-92, -6], [-92, 34], [-8, -6], [-8, 34]]) add('plate', x, y, 0, 1.8, 1.6, { zOffset: 26, noShadow: 1, d: 2 });
+  const n = atHome(); if (n) add('me_' + n, -150, 80, 0.4, SIZE[n], SIZE[n]); add('josie', 108 + Math.sin(T * 0.6) * 18, 78, Math.cos(T * 0.6) > 0 ? 0 : 3.1, 1.3, 1.4);
+  const p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : 0 }); if (g.cook) add('pot', p.x, p.y, p.a, 1.3, 1.3, { zOffset: 40, noShadow: 1, d: 1 });
+}
+function renderInside() {
+  const g = state, w = innerWidth, h = innerHeight, cx = w / 2, cy = h * (w < 600 ? 0.6 : 0.54), zoom = g.zoom * 1.3, A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), T = g.time || 0;
+  ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
+  paintFloor();
   const ring = (k, r) => { ctx.beginPath(); ctx.ellipse(F[k][0], F[k][1], r[0], r[1], 0, 0, 7); ctx.setLineDash([10, 8]); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); };
   if (g.cook) ring(STAGE[g.cook.stage], g.cook.stage === 'serve' ? [84, 62] : [62, 46]); else if (!g.meals.length) ring('shelf', [54, 40]);
   ctx.restore();
@@ -97,12 +111,7 @@ function renderInside() {
   const far = (x, y) => x * si + y * co < 0; // cut away the walls nearest you
   for (let i = 0; i < 4; i++) { const x = -180 + i * 120; if (far(0, -1)) add('wallN', x, -ROOM.h - 3, 0, 2, 3, { noShadow: 1, d: -90 }); if (far(0, 1)) add('wallN', x, ROOM.h + 3, 0, 2, 3, { noShadow: 1, d: -90 }); }
   for (let i = 0; i < 3; i++) { const y = -113 + i * 113; if (far(-1, 0) || Math.abs(A) < 0.3) add('wallE', -ROOM.w - 3, y, 0, 1.9, 3, { noShadow: 1, d: -90 }); if (far(1, 0)) add('wallE', ROOM.w + 3, y, 0, 1.9, 3, { noShadow: 1, d: -90 }); }
-  const put = (k, s, sc, gap, a = 0, o) => add(s || k, F[k][0], F[k][1], a, sc, gap, o); put('shelf', 0, 2.8, 2.6); put('counter', 0, 2.7, 2.5); put('stove', 0, 2.7, 2.5); put('altar', 0, 2.3, 2.2); put('wardrobe', 0, 2.8, 2.6); put('table', 0, 2.5, 2.2); put('desk', 0, 2.6, 2.4); put('bed', 0, 2, 2.2, 1.57); put('rocker', 0, 2.4, 2.2, 0.3 + Math.sin(T * 1.6) * 0.06);
-  for (const [x, y, a] of [[-106, 72, -1.57], [-50, 76, -1.57], [6, 72, -1.57], [-106, -44, 1.57], [-50, -46, 1.57]]) add('chair', x, y, a, 2.1, 2);
-  if (g.meals.length || g.cook && g.cook.stage === 'serve') add('pot', F.table[0], F.table[1], 0, 2, 2, { zOffset: 26, noShadow: 1, d: 2 }); if (g.cook && g.cook.stage === 'cook') add('pot', F.stove[0] - 14, F.stove[1], 0, 2, 2, { zOffset: 34, noShadow: 1, d: 2 });
-  if (g.meals.length) for (const [x, y] of [[-92, -6], [-92, 34], [-8, -6], [-8, 34]]) add('plate', x, y, 0, 1.8, 1.6, { zOffset: 26, noShadow: 1, d: 2 });
-  const n = atHome(); if (n) add('me_' + n, -150, 80, 0.4, SIZE[n], SIZE[n]); add('josie', 108 + Math.sin(T * 0.6) * 18, 78, Math.cos(T * 0.6) > 0 ? 0 : 3.1, 1.3, 1.4);
-  const p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : 0 }); if (g.cook) add('pot', p.x, p.y, p.a, 1.3, 1.3, { zOffset: 40, noShadow: 1, d: 1 });
+  sceneIn(add);
   R.sort((a, b) => a[0] - b[0]); for (const r of R) r[1]();
   const q = worldToScreen(F.stove[0], F.stove[1] + 40, cx, cy, co, si, zoom), gl = ctx.createRadialGradient(q.sx, q.sy, 5, q.sx, q.sy, 230 * zoom); gl.addColorStop(0, `rgba(255,160,60,${0.26 + Math.sin(T * 9) * 0.02})`); gl.addColorStop(1, 'rgba(255,160,60,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h);
   const dk = Math.max(0, Math.min(1, (20 - g.dayLen + g.t) / 20)); ctx.fillStyle = `rgba(30,20,50,${0.35 * dk})`; ctx.fillRect(0, 0, w, h);
