@@ -14,6 +14,7 @@ Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look thro
 
 - `game.js`: the rules, the map, recipes, neighbors, events and drawing. The numbers to tune are near the top.
 - `house.js`: who you can be, the clothes, the plans and the room inside.
+- `places.js`: the barn, woodshed and garage insides, splitting cedar, the larder, the store, and trading. Prices and trades are near the middle.
 - `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
 - `pictures.js`: the pictures in the pop-up windows: pantry, plans, crucifix and workbench.
 - `pov.js`: the walking view. It turns the same blocks into 3D with plain WebGL.

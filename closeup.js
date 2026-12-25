@@ -4,8 +4,8 @@ const enter = c => { closeup = c; closeupN++; state.mode = 'scene'; state.held =
 const leave = () => { closeup = null; closeupN++; state.mode = 'play'; };
 const rr = (c, x, y, w, h, r, f) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = f; c.fill(); };
 const el = (c, x, y, a, b, f) => { c.beginPath(); c.ellipse(x, y, Math.max(0.1, a), Math.max(0.1, b), 0, 0, 7); c.fillStyle = f; c.fill(); };
-const FOODS = { potato: ['#c99a5c', '#f2dfa6', 'potato'], apple: ['#cc3a2a', '#fbf0cf', 'apple'], mushroom: ['#eda02c', '#f8d48a', 'mushrooms'], kale: ['#3f8058', '#7cba82', 'kale'], squash: ['#d98a2e', '#f7c65c', 'squash'], nut: ['#96602f', '#e6c594', 'hazelnuts'], egg: ['#f3e2c6', '#ffc93a', 'egg'], milk: ['#f8f6ee', '#ffffff', 'milk'], jam: ['#7a2348', '#a83464', 'jam'], dough: ['#ecd9ae', '#f6e9c8', 'dough'], orange: ['#f08a24', '#ffc26a', 'orange'] };
-const TAPS = { nut: 3, egg: 3, milk: 3, jam: 3, dough: 5 }, DO = { nut: 'Crack', egg: 'Crack', milk: 'Pour', jam: 'Spoon', dough: 'Knead' };
+const FOODS = { potato: ['#c99a5c', '#f2dfa6', 'potato'], apple: ['#cc3a2a', '#fbf0cf', 'apple'], mushroom: ['#eda02c', '#f8d48a', 'mushrooms'], kale: ['#3f8058', '#7cba82', 'kale'], squash: ['#d98a2e', '#f7c65c', 'squash'], nut: ['#96602f', '#e6c594', 'hazelnuts'], egg: ['#f3e2c6', '#ffc93a', 'egg'], milk: ['#f8f6ee', '#ffffff', 'milk'], jam: ['#7a2348', '#a83464', 'jam'], dough: ['#ecd9ae', '#f6e9c8', 'dough'], orange: ['#f08a24', '#ffc26a', 'orange'], flour: ['#efe6d2', '#fffaf0', 'flour'], bean: ['#8a4a3a', '#b8705a', 'beans'], ham: ['#c4606a', '#efb0b0', 'ham'] };
+const TAPS = { nut: 3, egg: 3, milk: 3, jam: 3, dough: 5, flour: 3, bean: 3 }, DO = { nut: 'Crack', egg: 'Crack', milk: 'Pour', jam: 'Spoon', dough: 'Knead', flour: 'Sift', bean: 'Rinse' };
 const wood = (c, w, h) => { c.fillStyle = '#8a5c34'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a4f2b'; for (let i = 0; i < h; i += 58) c.fillRect(0, i, w, 4); };
 
 function startChop() {

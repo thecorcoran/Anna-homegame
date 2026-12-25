@@ -26,11 +26,11 @@ const KIND = {
   hazel: { hp: 2, scale: 2.5, gap: 2.5, r: 14, stack: 'hazel', gives: 'pole', n: 2, name: 'hazel' } };
 const TREE_SPECS = {}; for (const k in KIND) TREE_SPECS[k] = { stack: KIND[k].stack, scale: KIND[k].scale, sliceGap: KIND[k].gap };
 const ITEM = { dry: 'split', green: 'greenLog', cedar: 'shake', pole: 'pole', potato: 'food', apple: 'fApple', nut: 'fNut', mushroom: 'fMush', kale: 'fKale', egg: 'fEgg' };
-const EDIBLE = { potato: 'potatoes', apple: 'apples', nut: 'hazelnuts', mushroom: 'chanterelles', kale: 'kale', egg: 'eggs', squash: 'squash', milk: 'milk', jam: 'jam', orange: 'oranges' };
+const EDIBLE = { potato: 'potatoes', apple: 'apples', nut: 'hazelnuts', mushroom: 'chanterelles', kale: 'kale', egg: 'eggs', squash: 'squash', milk: 'milk', jam: 'jam', orange: 'oranges', flour: 'flour', bean: 'dry beans', ham: 'ham' };
 // The neighbors, and the ground you can walk on outside the fence: [x1, y1, x2, y2, width]
 const WALT = { x: -980, y: 640, r: 58, dx: -980, dy: 722 }, NG = { x: -10, y: 1310, r: 58, dx: -10, dy: 1392 };
 const PATHS = [[-480, 722, -940, 755, 28], [-676, 520, -733, 1040, 44], [-960, 765, -930, 770, 90], [-150, 1020, -150, 1390, 26], [-150, 1420, 20, 1425, 60]];
-const DOOR = { x: HOUSE.x, y: HOUSE.y + 82 }, BENCH = { x: BARN.x, y: BARN.y + 88 }, SEEDBOX = { x: GARDEN.x + 100, y: GARDEN.y + 20 }, JOSIE = { x: HOUSE.x + 84, y: HOUSE.y + 104 }, GOAT = { x: BARN.x - 120, y: BARN.y + 40 }, SWING = { x: -390, y: 370, r: 20 }, LITTLE = { x: 110, y: 330, r: 46 };
+const DOOR = { x: HOUSE.x, y: HOUSE.y + 82 }, BENCH = { x: BARN.x, y: BARN.y + 88 }, SEEDBOX = { x: GARDEN.x + 100, y: GARDEN.y + 20 }, JOSIE = { x: HOUSE.x + 84, y: HOUSE.y + 104 }, GOAT = { x: BARN.x - 120, y: BARN.y + 40 }, SWING = { x: -390, y: 370, r: 20 }, LITTLE = { x: 110, y: 330, r: 46 }, GARAGE = { x: -418, y: 588, r: 42 }, LADDER = { x: HOUSE.x + 86, y: HOUSE.y - 4 }, STAKES = { x: GARDEN.x - 104, y: GARDEN.y - 24 };
 const segD = (q, x, y) => { const dx = q[2] - q[0], dy = q[3] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))), px = q[0] + dx * t, py = q[1] + dy * t; return { d: Math.hypot(x - px, y - py), x: px, y: py }; };
 const walkable = (x, y) => { if (inside(x, y, 15.5) || PATHS.some(q => segD(q, x, y).d <= q[4])) return [x, y]; let [bx, by] = keepIn(x, y, 16), bd = dist(x, y, bx, by); for (const q of PATHS) { const e = segD(q, x, y), k = (q[4] - 0.1) / e.d, qx = e.x + (x - e.x) * k, qy = e.y + (y - e.y) * k, d = dist(x, y, qx, qy); if (d < bd) { bd = d; bx = qx; by = qy; } } return [bx, by]; };
 let state = null;
@@ -41,22 +41,25 @@ function newGame() {
   const trees = [], spot = (y0, y1, pad) => { for (;;) { const y = y0 + rnd() * (y1 - y0), x = -520 + rnd() * 1040; if (inside(x, y, pad)) return [x, y]; } };
   const put = (type, n, y0, y1, edge) => { for (let i = 0, t = 0; i < n && t < 4000; t++) {
     const [x, y] = spot(y0, y1, 34); if (edge && (x < 0 || nearOn(LAND, x, y, true).d > 105)) continue;
-    if (trees.some(k => dist(x, y, k.x, k.y) < 80) || [HOUSE, SHED, BARN, GARDEN, APPLE, GATE, SWING, LITTLE].some(b => dist(x, y, b.x, b.y) < 135)) continue;
+    if (trees.some(k => dist(x, y, k.x, k.y) < 80) || [HOUSE, SHED, BARN, GARDEN, APPLE, GATE, SWING, LITTLE, GARAGE].some(b => dist(x, y, b.x, b.y) < 135)) continue;
     trees.push({ type, x, y, hp: KIND[type].hp, a: rnd() * 6.28, wob: 0, fl: 0, wx: 0, wy: 0, nut: type === 'hazel' }); i++; } };
   put('snag', 9, -850, 130); put('maple', 5, -500, 190); put('hazel', 8, -200, 230); put('cedar', 8, -900, 120); put('fir', 8, 150, 1000, 1); put('fir', 28, -960, 150);
   const far = []; while (far.length < 80) { const x = -1100 + rnd() * 2300, y = -1500 + rnd() * 2900; if (!inLand(x, y) && nearOn(LAND, x, y, true).d > 40 && nearOn(RAIL, x, y).d > 85 && nearOn(ROAD, x, y).d > 85 && nearOn(CROSS, x, y).d > 85 && !PATHS.some(q => segD(q, x, y).d < q[4] + 50) && dist(x, y, WALT.x, WALT.y) > 170 && dist(x, y, NG.x, NG.y) > 170 && !far.some(f => dist(f.x, f.y, x, y) < 90)) far.push({ x, y, a: rnd() * 6 }); }
   const sticks = []; for (let i = 0; i < 9; i++) { const [x, y] = spot(-700, 150, 40); sticks.push({ k: 'dry', x, y, a: rnd() * 6 }); }
-  state = { v: 5, pov: povReady(), pitch: 0, who: 'dad', looks: JSON.parse(JSON.stringify(LOOKS)), scene: 'out', cook: null, built: {}, shakes: 0, swung: false, highest: 0, swungWeek: -1, mode: 'title', w: 0, t: 0, dayLen: DAY, cameraAngle: 0.3, targetCameraAngle: 0.3, camX: HOUSE.x, camY: HOUSE.y, zoom: 1, shake: 0,
+  state = { v: 6, room: 'house', cash: 10, jars: 4, larder: {}, bolts: 0, stakes: 0, nest: 0, pov: povReady(), pitch: 0, who: 'dad', looks: JSON.parse(JSON.stringify(LOOKS)), scene: 'out', cook: null, built: {}, shakes: 0, swung: false, highest: 0, swungWeek: -1, mode: 'title', w: 0, t: 0, dayLen: DAY, cameraAngle: 0.3, targetCameraAngle: 0.3, camX: HOUSE.x, camY: HOUSE.y, zoom: 1, shake: 0,
     p: { x: HOUSE.x, y: HOUSE.y + 95, a: 1.57, vx: 0, vy: 0, swing: 0, cool: 0, walk: 0 }, kids: [{ n: 'rose', x: HOUSE.x - 45, y: HOUSE.y + 110, a: 0 }, { n: 'ben', x: HOUSE.x - 65, y: HOUSE.y + 130, a: 0 }],
     trees, far, stumps: [], seedlings: [], falling: [], items: sticks, load: [], parts: [], plots: Array.from({ length: 12 }, (_, i) => ({ crop: 'potato', age: 9, x: GARDEN.x - 54 + (i % 4) * 36, y: GARDEN.y - 36 + Math.floor(i / 4) * 36, eat: 0, weed: false })),
     apples: 6, deer: [{ x: -200, y: -200, a: 0, t: 0 }, { x: 60, y: -350, a: 2, t: 2 }], hens: [],
     dry: 5, green: 0, pantry: { potato: 3, apple: 1 }, meals: [], cooked: {}, seed: 'kale', fence: 0, starter: false, goat: false, milked: false, fr: { walt: 0, ng: 0 }, seen: { walt: 0, ng: 0 }, visited: {}, toys: 0, hide: null, played: false, breadWeek: -1, sprouts: 0, peace: 6, roof: 0, posts: 0, poles: 0, barnOpen: false, braced: false, hensIn: false, ruin: false, feasts: 0, sundays: 0, waves: 0, angelus: 0, suppers: 0, smoke: 0, baby: '',
     train: null, trainAt: 12, waved: false, bell: 0, still: 0, prayed: false, wind: 0, rain: [], keys: {}, joy: { x: 0, y: 0 }, held: false, q: ['intro'], over: '' };
-  dressAll(); mushrooms();
+  setRoom('house'); dressAll(); mushrooms();
 }
 const some = (n, k) => `${n} ${n === 1 ? ({ potato: 'potato', apple: 'apple', nut: 'hazelnut', mushroom: 'chanterelle', egg: 'egg', orange: 'orange' }[k] || EDIBLE[k]) : EDIBLE[k]}`;
-const food = () => Object.values(state.pantry).reduce((a, b) => a + b, 0), has = (k, n = 1) => (state.pantry[k] || 0) >= n, stock = (k, n) => { state.pantry[k] = Math.max(0, (state.pantry[k] || 0) + n); };
-const eat = n => { let got = 0; while (got < n && food()) { const k = Object.keys(state.pantry).sort((a, b) => state.pantry[b] - state.pantry[a])[0]; stock(k, -1); got++; } return got; };
+const total = k => (state.pantry[k] || 0) + (state.larder[k] || 0), food = () => Object.keys(EDIBLE).reduce((a, k) => a + total(k), 0), has = (k, n = 1) => total(k) >= n;
+// Taking food uses the shelf first and the larder after
+const stock = (k, n) => { const p = state.pantry; if (n >= 0) { p[k] = (p[k] || 0) + n; return; } const a = Math.min(-n, p[k] || 0); p[k] = (p[k] || 0) - a; if (-n > a) state.larder[k] = Math.max(0, (state.larder[k] || 0) + n + a); };
+const RAW = Object.keys(EDIBLE).filter(k => k !== 'flour' && k !== 'bean');
+const eat = n => { let got = 0; while (got < n) { const k = RAW.filter(k => total(k)).sort((a, b) => (state.pantry[b] || 0) - (state.pantry[a] || 0))[0]; if (!k) break; stock(k, -1); got++; } return got; };
 const friends = () => state.fr.walt + state.fr.ng;
 const mushrooms = () => { if (state.w > 5) return; const t = state.trees.filter(t => t.type === 'fir' && t.y < 100); for (let i = 0; i < 5 && t.length; i++) { const f = t[(i * 11 + state.w * 5) % t.length], [x, y] = keepIn(f.x + 34, f.y + 26, 24); state.items.push({ k: 'mushroom', x, y, a: i }); } };
 const cap = () => 4 + state.kids.filter(k => !k.home).length * 2 + (state.barnOpen ? 4 : 0) + (state.built.wagon ? 5 : 0);
@@ -87,18 +90,22 @@ function context() {
   const po = g.plots.filter(o => near(o, 30)).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y))[0];
   if (po) {
     if (po.weed) return { label: 'Pull the weeds', rep: true, fn: () => { po.weed = false; burst(po.x, po.y, 4, '#8aa04a', 8); swing(false); } };
-    if (po.crop === 'potato') return { label: 'Dig potatoes', rep: true, fn: () => { po.crop = null; drop('potato', po.x, po.y, 1); burst(po.x, po.y, 4, '#7a5a38', 8); swing(false); } };
+    if (po.crop === 'potato') return { label: 'Dig potatoes', rep: true, fn: () => { po.crop = null; drop('potato', po.x, po.y, 2); burst(po.x, po.y, 4, '#7a5a38', 8); swing(false); } };
     if (po.crop === 'kale' && po.age >= 2) return { label: 'Pick kale', rep: true, fn: () => { po.age = 0; drop('kale', po.x, po.y, 1); if (g.w >= 7) g.snowKale = true; swing(false); if (g.w > 7) toast('Sweeter after the frost. Grandma was right.'); } };
-    if (!po.crop) return g.w > 6 ? null : { label: `Plant ${CROPS[g.seed].name}`, rep: true, fn: () => { Object.assign(po, { crop: g.seed, age: 0, eat: 0 }); g.sprouts++; burst(po.x, po.y, 4, '#6db35a', 6); swing(false); if (g.sprouts === 1) toast(CROPS[g.seed].tip); } };
+    if (!po.crop) return g.w > 6 && !(g.built.frame && g.seed === 'kale') ? { label: 'Plant something', fn: () => toast(g.built.frame ? 'Only kale will grow in the cold frame now. Change your seeds.' : 'The ground is asleep until spring. A cold frame would help. See Grandpa’s plans.') } : { label: `Plant ${CROPS[g.seed].name}`, rep: true, fn: () => { Object.assign(po, { crop: g.seed, age: 0, eat: 0 }); g.sprouts++; burst(po.x, po.y, 4, '#6db35a', 6); swing(false); if (g.sprouts === 1) toast(CROPS[g.seed].tip); } };
   }
   if (g.apples > 0 && g.w < 4 && near(APPLE, 66)) return { label: 'Pick apples', rep: true, fn: () => { g.apples -= 2; drop('apple', APPLE.x, APPLE.y + 20, 2); swing(false); } };
   if (dist(p.x, p.y, WALT.dx, WALT.dy) < 60) return g.visited.walt ? null : { label: 'Knock at the Lindgrens’', fn: () => visit('walt') };
   if (dist(p.x, p.y, NG.dx, NG.dy) < 60) return g.visited.ng ? null : { label: 'Knock at the Nguyens’', fn: () => visit('ng') };
-  if (g.goat && !g.milked && near(GOAT, 60)) return { label: 'Milk Dorcas', fn: () => playMini('Milking Dorcas', ['Left', 'Right', 'Mind the bucket'], n => { g.milked = true; stock('milk', n > 1 ? 2 : 1); return n > 1 ? 'A full pail, still warm. +2 milk' : 'She put a foot in it. You saved half. +1 milk'; }) };
+  if (g.goat && !g.milked && near(GOAT, 60)) return { label: 'Milk Dorcas', fn: milk };
   if (!g.played && !g.hide && near(JOSIE, 40)) return { label: 'Hide and seek with Josie', fn: () => { g.played = true; const S = [[SHED.x + 70, SHED.y - 20], [APPLE.x - 40, APPLE.y - 20], [GARDEN.x + 30, GARDEN.y + 95], [BARN.x + 95, BARN.y + 40], [HOUSE.x - 85, HOUSE.y - 40], [SHED.x - 10, SHED.y - 75], [BARN.x - 60, BARN.y - 95]], q = S[(g.w * 3 + Math.floor(Math.random() * 3)) % 7]; g.hide = { x: q[0], y: q[1] }; toast('You count to ten. Go and find Josie! Listen for giggling.'); } };
   if (!g.barnOpen && !g.ruin && near(BARN, 135)) return { label: 'Open the barn', fn: () => { g.barnOpen = true; AudioFX.playFanfare(); toast('Behind the paint cans: Grandpa’s maul and a wheelbarrow. Trees come down faster, and you can carry 4 more.'); } };
-  if (g.barnOpen && !g.ruin && near(BENCH, 48)) return { label: 'Go to the workbench', fn: bench };
-  if (near(DOOR, 50)) return { label: 'Go inside', fn: goIn };
+  if (g.barnOpen && !g.ruin && near(ROOMS.barn.at(), 46)) return { label: 'Go in the barn', fn: () => goIn('barn') };
+  if (near(ROOMS.shed.at(), 38)) return { label: 'Go in the woodshed', fn: () => goIn('shed') };
+  if (near(ROOMS.garage.at(), 42)) return { label: 'Go in the garage', fn: () => goIn('garage') };
+  if (near(DOOR, 50)) return { label: 'Go inside', fn: () => goIn() };
+  if (g.roof < 6 && near(LADDER, 46)) return { label: `Patch the roof: ${g.shakes}/${6 - g.roof} shakes`, fn: () => { const p = PLANS[0]; if (short(p)) toast('You need cedar shakes. Fell a cedar, carry it to the woodshed, and split it on the block.'); else { build(p); toast(p.done); } } };
+  if (g.fence < 4 && near(STAKES, 46)) return { label: `Deer fence: side ${g.fence + 1} of 4`, fn: () => { if (g.stakes + g.poles < 2) return toast('Each side takes 2 fence posts. Split cedar posts in the woodshed, or use hazel poles.'); const a = Math.min(2, g.stakes); g.stakes -= a; g.poles -= 2 - a; g.fence++; AudioFX.playChop(true); fenceDone(); } };
   if (near(SWING, 74)) return { label: 'Get on the swing', fn: startSwing };
   if (g.w > 1) { const s = g.stumps.find(o => !o.stool && near(o, 48)); if (s) return { label: 'Plant a fir seedling', fn: () => { g.stumps.splice(g.stumps.indexOf(s), 1); g.seedlings.push({ x: s.x, y: s.y, a: s.a }); burst(s.x, s.y, 4, '#6db35a', 8); AudioFX.playPickup(); if (g.seedlings.length === 1) toast('Rose stamped the dirt down and told it to be good.'); } }; }
   return null;
@@ -117,15 +124,12 @@ function fell(t, a) {
 }
 function wave() { const g = state; g.waved = true; g.waves++; whistle(); peace(1); if (g.waves === 3) toast('The engineer whistled back, two short. Ben talks of nothing else.'); else if (g.waves === 6) { stock('orange', 4); toast('A crate of oranges at the gate: For the kids at the triangle.'); } else toast('Everyone waved. +1 peace'); }
 
+const fenceDone = () => { const g = state; if (g.fence >= 4 && !g.fenced) { g.fenced = true; AudioFX.playFanfare(); toast('A deer fence all the way around the garden. The deer stood and looked at it.'); } };
+// All the wood goes to the woodshed and all the food goes to the house. What you make of it comes after.
 function deliver() {
-  const g = state, n0 = g.load.length, take = (k, f) => { g.load = g.load.filter(i => !(i === k && f())); };
-  if (near(HOUSE, 118)) { for (const k in EDIBLE) take(k, () => { stock(k, 1); return true; }); const r = g.roof; take('cedar', () => g.roof < 6 && ++g.roof); if (r < 6 && g.roof === 6) { AudioFX.playFanfare(); toast('New shakes on the roof. The pot in the hallway is just a pot again.'); } }
-  if (near(BARN, 128) && !g.ruin) {
-    if (!g.braced) { take('green', () => g.posts < 8 && ++g.posts); if (g.posts >= 8) { g.braced = true; AudioFX.playFanfare(); toast('New posts beside the old ties. The barn stopped leaning, or you started to.'); } }
-    if (g.braced && !g.hensIn) { take('pole', () => g.poles < 4 && ++g.poles); if (g.poles >= 4) { g.hensIn = true; g.hens = Array.from({ length: 6 }, (_, i) => ({ x: BARN.x - 60 + i * 24, y: BARN.y + 95, a: i, t: i * 0.4 })); AudioFX.playFanfare(); toast('Six hens, behind a hazel fence. Rose has named nine.'); } }
-  }
-  if (g.hensIn && g.fence < 4 && near(GARDEN, 125)) { take('pole', () => g.fence < 4 && ++g.fence); if (g.fence === 4 && !g.fenced) { g.fenced = true; AudioFX.playFanfare(); toast('A hazel fence around the garden. The deer stood and looked at it.'); } }
-  if (near(SHED, 100)) take('dry', () => ++g.dry), take('green', () => ++g.green), take('cedar', () => g.roof >= 6 && ++g.shakes), take('pole', () => g.fence >= 4 && ++g.dry);
+  const g = state, n0 = g.load.length, take = (k, f) => { g.load = g.load.filter(i => { if (i !== k) return true; f(); return false; }); };
+  if (near(HOUSE, 118)) for (const k in EDIBLE) take(k, () => stock(k, 1));
+  if (near(SHED, 100)) { take('dry', () => g.dry++); take('green', () => g.green++); take('cedar', () => { g.bolts++; if (!g.toldCedar) { g.toldCedar = 1; toast('Cedar bolts. Go in the woodshed and split them into shakes or fence posts.'); } }); take('pole', () => g.poles++); }
   if (g.load.length < n0) { AudioFX.playPickup(); g.p.puff = 0.3; }
 }
 
@@ -147,7 +151,7 @@ function update(dt) {
   let nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
   const push = (o, r) => { const d = dist(nx, ny, o.x, o.y); if (d < r && d > 0.01) { nx = o.x + (nx - o.x) / d * r; ny = o.y + (ny - o.y) / d * r; } };
   for (const t of g.trees) { push(t, 13 + KIND[t.type].r * 0.7); if (t.wob > 0) t.wob = Math.max(0, t.wob - dt * 1.3); if (t.fl > 0) t.fl -= dt; }
-  push(HOUSE, HOUSE.r + 13); push(SHED, SHED.r + 10); push(BARN, g.ruin ? 40 : BARN.r + 13); push(APPLE, 26); push(SWING, 28); if (g.built.little) push(LITTLE, 56); push(WALT, 72); push(NG, 72);
+  push(HOUSE, HOUSE.r + 13); push(SHED, SHED.r + 10); push(BARN, g.ruin ? 40 : BARN.r + 13); push(APPLE, 26); push(SWING, 28); if (g.built.little) push(LITTLE, 56); push(GARAGE, 54); push(WALT, 72); push(NG, 72);
   [nx, ny] = walkable(nx, ny); p.x = nx; p.y = ny; p.swing = Math.max(0, p.swing - dt); p.cool -= dt; if (p.puff > 0) p.puff -= dt;
   if (g.held && p.cool <= 0) { const c = context(); if (c && c.rep) act(); }
   // Rose and Ben keep up, and stand well back while you chop
@@ -177,13 +181,15 @@ function update(dt) {
 }
 
 function dusk() {
-  const g = state, out = []; g.mode = 'card'; let n = need(); const home = g.scene === 'in' || near(HOUSE, 210); g.scene = 'out';
+  const g = state, out = []; g.mode = 'card'; let n = need(); const home = g.scene === 'in' ? near(HOUSE, 210, ROOMS[g.room].at()) : near(HOUSE, 210); g.scene = 'out';
   if (home) { peace(1); g.suppers++; out.push(['Home for supper', '+1 peace']); } else out.push(['Supper went cold without you', '']);
   const d = Math.min(g.dry, n); g.dry -= d; n -= d; out.push([`Burned ${d} dry wood`, `${g.dry} left`]);
   if (n) { const k = Math.min(n, Math.floor(g.green / 2)); g.green -= k * 2; n -= k; if (k) { g.smoke++; peace(-1); out.push([`Burned ${k * 2} green wood, all hiss and smoke`, '−1 peace']); } }
   if (n) { peace(-3); out.push(['The stove went out. Everyone slept in one bed', '−3 peace']); }
-  if (g.meals.length) { const i = Math.max(0, g.meals.findIndex(m => m.n !== g.lastMeal)), m = g.meals.splice(i, 1)[0], again = m.n === g.lastMeal, q = again ? m.q - 1 : m.q; g.lastMeal = m.n; peace(q); eat(1); out.push([again ? `${m.n}. Again` : `Supper: ${m.n.toLowerCase()}`, q ? `+${q} peace` : '']); }
+  if (g.meals.length) { const i = Math.max(0, g.meals.findIndex(m => m.n !== g.lastMeal)), m = g.meals.splice(i, 1)[0], again = m.n === g.lastMeal, q = again ? m.q - 1 : m.q; g.lastMeal = m.n; peace(q); eat(2); out.push([again ? `${m.n}. Again` : `Supper: ${m.n.toLowerCase()}`, q ? `+${q} peace` : '']); }
   else { g.lastMeal = ''; const e = eat(4); if (e < 4) { peace(-1); out.push(['Nothing cooked, and the cupboard was thin', '−1 peace']); } else out.push(['Nothing cooked. Everyone picked at the pantry', `${food()} food left`]); }
+  { const lost = spoil(); if (lost.length) out.push([`Went soft on the shelf: ${lost.join(', ')}`, 'put some up']); }
+  g.cash += 8; out.push(['Paycheck', `+$8, $${g.cash} in all`]);
   peace(-DRAIN[g.w]); out.push([g.w < 4 ? 'A tiring week' : 'The long dark', `−${DRAIN[g.w]} peace`]);
   if (g.w === 4) { if (!g.braced) { g.ruin = true; g.hens = []; peace(-2); out.push(['The big wind took the barn', '−2 peace']); } else out.push(['The big wind. The barn stood', '']); if (friends()) { g.dry += 6; out.push(['Neighbors came with saws', '+6 dry wood']); } for (let i = 0; i < 3; i++) { const f = g.trees.filter(t => t.type === 'fir'); if (f.length) { const t = f[(i * 7) % f.length]; g.trees.splice(g.trees.indexOf(t), 1); g.stumps.push({ x: t.x, y: t.y, a: t.a }); drop('green', t.x, t.y, 5, 0.6); } } }
   g.report = out; if (g.peace <= 0) g.over = 'town';
@@ -192,13 +198,14 @@ function sunday(work) {
   const g = state; if (work) peace(-2); else { peace(1); g.sundays++; }
   if (g.peace <= 0) { g.over = 'town'; return; }
   g.report = null; g.w++; if (g.w >= WEEKS.length) { g.over = 'home'; return; }
-  Object.assign(g, { scene: 'out', cook: null, prayedIn: false, t: 0, dayLen: DAY + (work ? 22 : 0), train: null, trained: false, trainAt: 14 + (g.w * 17) % 40, visited: {}, milked: false, played: false, hide: null, waved: false, bell: 0, prayed: false, still: 0, warned: false, held: false });
+  setRoom('house'); Object.assign(g, { scene: 'out', cook: null, prayedIn: false, t: 0, dayLen: DAY + (work ? 22 : 0), train: null, trained: false, trainAt: 14 + (g.w * 17) % 40, visited: {}, milked: false, played: false, hide: null, waved: false, bell: 0, prayed: false, still: 0, warned: false, held: false });
   Object.assign(g.p, { x: HOUSE.x, y: HOUSE.y + 95, vx: 0, vy: 0, a: 1.57 }); if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; k.home = (g.w === 8 || g.w === 9) && i === 0; });
   g.items = g.items.filter(i => i.k !== 'mushroom'); mushrooms();
   g.plots.forEach((o, i) => { if (o.crop === 'potato' && g.w > 5) o.crop = null; o.eat = 0; if (!o.weed) o.age++; if (o.crop && o.crop !== 'potato' && g.w < 8) o.weed = o.weed || (i * 7 + g.w * 5) % 4 === 0; if (g.fr.ng >= 4) o.weed = false; });
   if (g.built.little) { g.dry += 2; if (g.w % 2 === 0 && g.meals.length < 3) g.meals.push({ n: ['Nana’s pot roast', 'Nana’s pierogi', 'Nana’s chicken and dumplings'][(g.w / 2) % 3], q: 2 }); }
   if (g.built.porch) peace(1);
-  if (g.hensIn) for (let i = 0; i < (g.built.coop ? 5 : 3); i++) g.items.push({ k: 'egg', x: BARN.x - 60 + i * 36, y: BARN.y + 120 + (i % 2) * 22, a: i });
+  if (g.hensIn) g.nest = Math.min(10, g.nest + (g.built.coop ? 5 : 3));
+  if (food() < 4 && friends() && g.w - (g.boxed || -9) > 2) { g.boxed = g.w; g.q.push('box'); }
   const c = WHEN[g.w]; if (c && CARDS[c](g)) g.q.push(c); if (g.w === 7 && g.toys) peace(Math.min(3, g.toys)); if (!g.q.length) g.mode = 'play';
 }
 const feast = (g, n, up) => { eat(n); peace(up); g.feasts++; }, dish = (g, up) => g.meals.length ? [[`Serve the ${g.meals[0].n.toLowerCase()}. +${up} peace`, '', () => { g.meals.shift(); peace(up); g.feasts++; }]] : [];
@@ -206,19 +213,20 @@ const CARDS = {
   intro: g => ({ t: 'Grandpa’s keys', b: 'Three acres in a triangle, a barn made of railroad ties, and a woodshed that is mostly empty. ' + (g.who === 'mom' ? 'You are expecting a baby after Christmas.' : 'MOM is expecting a baby after Christmas.') + '\n\nIt is Michaelmas. Chop the grey dead firs first, because they are dry enough to burn. Carry the wood to the shed, and be home when the light goes. There is a garden to dig, a kitchen to cook in, a workbench in the barn, and neighbors on two sides.\n\nYou can go inside to cook and change your clothes, and there is a swing in the big maple.\n\nGet everyone to Candlemas, warm and still fond of each other.', c: [['Unlock the door']] }),
   souls: () => ({ t: 'All Souls', b: 'The cemetery is across town, and there are two names there that you know. It would take a piece of the day.', c: [['Go and pray for them. Shorter day, +2 peace', '', () => { state.t = 16; peace(2); }], ['Remember them at supper']] }),
   martin: g => ({ t: 'Martinmas', b: 'Lanterns down the driveway, and soup for whoever follows them.' + (g.braced ? '' : '\n\nThe forecast says real wind next week, and the barn still leans. It wants 8 green logs for posts.'), c: [...dish(g, 3), ['Invite the road. 3 food, +2 peace', food() < 3 ? 'needs 3 food' : '', () => { feast(g, 3, 2); g.fr.walt++; }], ['Just the lanterns this year']] }),
-  wind: g => ({ t: 'Wind warning', b: 'It is coming up the inlet tonight. ' + (g.braced ? 'The barn is braced. You keep looking at it anyway.' : 'The barn will not stand unless 8 green logs go in as posts before dark.'), c: [['Get to it']] }),
+  wind: g => ({ t: 'Wind warning', b: 'It is coming up the inlet tonight. ' + (g.braced ? 'The barn is braced. You keep looking at it anyway.' : 'The barn will not stand unless 8 green logs go in as posts before dark. Carry them to the woodshed, then set them in the barn.'), c: [['Get to it']] }),
   thanks: g => ({ t: 'Thanksgiving', b: 'Your first in this kitchen. The table is the same table.', c: [...dish(g, 3), ['Set every leaf in it. 3 food, +2 peace', food() < 3 ? 'needs 3 food' : '', () => feast(g, 3, 2)], ['Keep it small']] }),
   xmas: g => ({ t: 'Christmas', b: 'Midnight Mass, then home, then the stove. The log train has colored lights on it this week.' + (g.toys >= 3 ? '\n\nThree carved toys under the tree, and three children who will not put them down.' : g.toys ? '\n\nYou meant to carve one for everybody. They are sharing, more or less.' : ''), c: [...dish(g, 4), ['Keep the feast. 4 food, +3 peace', food() < 4 ? 'needs 4 food' : '', () => feast(g, 4, 3)], ['Keep it quietly. +1 peace', '', () => peace(1)]] }),
   baby: g => ({ t: 'The baby', b: 'Before dawn, a little early, and loud.' + (friends() ? ' The neighbors have left supper on the porch.' : '') + `\n\n${g.who === 'dad' ? 'Rose' : 'Dad'} will stay close to the house for two weeks. What is the baby’s name?`, c: ['Lucy', 'Joseph', 'Agnes'].map(n => [n, '', () => { g.baby = n; peace(2); if (friends()) g.meals.push({ n: 'Marge’s casserole', q: 1 }); }]) }),
   ice: () => ({ t: 'Epiphany, and ice', b: 'You chalked the door, and by nightfall every twig had a glass sleeve. The power is out. The stove is not. This is the hungriest it will get.', c: [['Bring in more wood']] }),
+  box: g => ({ t: 'A box on the porch', b: 'No note. Six potatoes, a squash, a jar of jam and a loaf in a dish towel. It is Marge’s dish towel.', c: [['Carry it in', '', () => { stock('potato', 6); stock('squash', 1); stock('jam', 2); }]] }),
   abbot: g => g.hensIn ? { t: 'Blessing of the animals', b: 'Six hens went to church in a dog crate. One laid an egg during the prayers.', c: [['Amen. +1 peace', '', () => peace(1)]] } : null };
 const WHEN = { 2: 'souls', 3: 'martin', 4: 'wind', 5: 'thanks', 7: 'xmas', 8: 'baby', 9: 'ice', 10: 'abbot' };
-function marks() { const g = state, k = n => g.trees.filter(t => t.type === n).length, c = n => g.plots.filter(o => o.crop === n).length; return [['The barn is standing', g.braced], ['The roof is tight', g.roof >= 6], ['Hens behind a hazel fence', g.hensIn], ['A fence around the garden', !!g.fenced], ['Garlic or beans in for spring', c('garlic') + c('beans') >= 4], ['Kale picked from the snow', !!g.snowKale], ['Four different suppers cooked', Object.keys(g.cooked).length >= 4], ['A carved toy for every child', g.toys >= 3], ['Good friends with the Lindgrens', g.fr.walt >= 4], ['Good friends with the Nguyens', g.fr.ng >= 4], ['20 big firs left for the grandchildren', k('fir') >= 20], ['Three seedlings planted', g.seedlings.length >= 3], ['Nana and Papa moved in', !!g.built.little], ['Swung as high as the rope goes', g.highest > 0.99], ['Three feasts kept', g.feasts >= 3], ['Nine Sundays kept', g.sundays >= 9], ['Eight Angelus bells', g.angelus >= 8], ['The engineer waves first', g.waves >= 6]]; }
+function marks() { const g = state, k = n => g.trees.filter(t => t.type === n).length, c = n => g.plots.filter(o => o.crop === n).length; return [['The barn is standing', g.braced], ['The roof is tight', g.roof >= 6], ['Hens behind a hazel fence', g.hensIn], ['A deer fence around the garden', !!g.fenced], ['Garlic or beans in for spring', c('garlic') + c('beans') >= 4], ['Kale picked from the snow', !!g.snowKale], ['Twelve foods put up in the larder', (g.putUp || 0) >= 12], ['Four different suppers cooked', Object.keys(g.cooked).length >= 4], ['A carved toy for every child', g.toys >= 3], ['Good friends with the Lindgrens', g.fr.walt >= 4], ['Good friends with the Nguyens', g.fr.ng >= 4], ['20 big firs left for the grandchildren', k('fir') >= 20], ['Three seedlings planted', g.seedlings.length >= 3], ['Nana and Papa moved in', !!g.built.little], ['Swung as high as the rope goes', g.highest > 0.99], ['Three feasts kept', g.feasts >= 3], ['Nine Sundays kept', g.sundays >= 9], ['Eight Angelus bells', g.angelus >= 8], ['The engineer waves first', g.waves >= 6]]; }
 function jobs() {
   const g = state, o = [], P = (c, t) => c && o.push(t), n = k => g.plots.filter(k).length;
-  P(g.dry < need(), 'Dry wood for tonight'); P(g.cook, `Finish making the ${g.cook && g.cook.n.toLowerCase()}`); P(!g.meals.length && !g.cook, RECIPES.some(canCook) ? 'Go in and make supper' : 'Find something to cook'); P(!g.barnOpen && !g.ruin, 'See what’s in the barn'); P(!g.braced && !g.ruin && g.w > 1, `Green logs to the barn ${g.posts}/8`);
+  P(g.dry < need(), 'Dry wood for tonight'); P(g.cook, `Finish making the ${g.cook && g.cook.n.toLowerCase()}`); P(!g.meals.length && !g.cook, RECIPES.some(canCook) ? 'Go in and make supper' : 'Find something to cook'); P(!g.barnOpen && !g.ruin, 'See what’s in the barn'); P(!g.braced && !g.ruin && g.w > 1, `Barn posts: ${g.posts}/8 green logs`);
   P(!g.visited.walt && !g.visited.ng, 'Visit a neighbor'); P(n(x => x.crop === 'potato') && g.w < 6, 'Dig the potatoes'); P(n(x => x.crop === 'kale' && x.age >= 2), 'Pick kale'); P(n(x => x.weed), 'Weed the garden'); P(n(x => !x.crop) && g.w < 7, 'Plant the empty rows'); P(g.goat && !g.milked, 'Milk Dorcas');
-  P(g.roof < 6, `Cedar to the house ${g.roof}/6`); P(g.braced && !g.hensIn && g.w > 2, `Hazel poles to the barn ${g.poles}/4`); P(g.hensIn && g.fence < 4, `Hazel poles to the garden ${g.fence}/4`); P(g.barnOpen && g.toys < 3 && g.w < 7, `Carve toys for Christmas ${g.toys}/3`); P(!g.built.little && g.roof >= 6 && g.w > 1, `Little house for Nana and Papa: ${Math.min(14, g.green)}/14 logs`); P(!g.played, 'Play with Josie'); P(!g.swung, 'Try the swing'); P(g.w < 6 && g.items.some(i => i.k === 'mushroom'), 'Chanterelles under the firs'); P(g.w > 1 && g.seedlings.length < 3, `Plant seedlings ${g.seedlings.length}/3`);
+  P(g.nest, 'Gather the eggs'); P(g.roof < 6, g.shakes >= 6 - g.roof ? 'Patch the roof' : g.bolts ? 'Split shakes in the woodshed' : 'Fell a cedar for roof shakes'); P(g.fence < 4, g.stakes + g.poles > 1 ? `Build the deer fence ${g.fence}/4` : 'Split posts for a deer fence'); P(Object.keys(SOFT).some(k => g.pantry[k] > 3), 'Put food up in the larder'); P(g.braced && !g.hensIn && g.w > 2, `Hazel poles for a hen pen ${Math.min(4, g.poles)}/4`); P(g.barnOpen && g.toys < 3 && g.w < 7, `Carve toys for Christmas ${g.toys}/3`); P(!g.built.little && g.roof >= 6 && g.w > 1, `Little house for Nana and Papa: ${Math.min(14, g.green)}/14 logs`); P(food() < 6, 'Drive to the store'); P(!g.played, 'Play with Josie'); P(!g.swung, 'Try the swing'); P(g.w < 6 && g.items.some(i => i.k === 'mushroom'), 'Chanterelles under the firs'); P(g.w > 1 && g.seedlings.length < 3, `Plant seedlings ${g.seedlings.length}/3`);
   return o.slice(0, 4);
 }
 
@@ -232,7 +240,8 @@ const RECIPES = [
   { n: 'Squash and milk soup', u: { squash: 1, milk: 1 }, s: ['Split the squash', 'Stir slowly', 'Taste it'] },
   { n: 'Goat cheese on toast', u: { milk: 2 }, s: ['Warm the milk', 'Cut the curd', 'Toast the bread'] },
   { n: 'Colcannon', u: { potato: 2, kale: 1 }, s: ['Boil the potatoes', 'Wilt the kale', 'Mash it'] },
-  { n: 'Sourdough and jam', u: { jam: 1 }, bread: true, s: ['Fold the dough', 'Score the loaf', 'Out when it’s brown'] }];
+  { n: 'Sourdough and jam', u: { jam: 1 }, bread: true, s: [] },
+  { n: 'Ham and beans', u: { ham: 1, bean: 2 } }, { n: 'Pancakes', u: { flour: 1, egg: 1, milk: 1 } }, { n: 'Apple dumplings', u: { flour: 1, apple: 2 } }, { n: 'Biscuits and jam', u: { flour: 1, jam: 1 } }];
 const canCook = r => Object.entries(r.u).every(([k, n]) => has(k, n)) && (!r.bread || state.starter);
 // panel: a card opened in the middle of a day. Time stops while it is up.
 let panel = null, panelN = 0;
@@ -247,7 +256,7 @@ function bench() {
 }
 // Three chances to stop the marker in the gold
 let mini = null;
-function playMini(t, steps, done) { mini = { t, steps, i: 0, hits: 0, z: 0.25 + Math.random() * 0.5, at: performance.now(), said: '' }; open(() => ({ t, mini: true, b: `${mini.said}${mini.steps[mini.i]}: stop it in the gold.`, c: [['Now', '', () => { const ok = Math.abs(miniPos() - mini.z) < 0.115; mini.hits += ok; mini.said = ok ? 'Good. ' : 'Missed it. '; AudioFX.playPickup(); if (++mini.i >= steps.length) { const n = mini.hits; mini = null; if (n > 1) AudioFX.playFanfare(); note(t, done(n)); } else { mini.z = 0.2 + Math.random() * 0.6; mini.at = performance.now(); panelN++; } }]] })); }
+function playMini(t, steps, done, then = close) { mini = { t, steps, i: 0, hits: 0, z: 0.25 + Math.random() * 0.5, at: performance.now(), said: '' }; open(() => ({ t, mini: true, b: `${mini.said}${mini.steps[mini.i]}: stop it in the gold.`, c: [['Now', '', () => { const ok = Math.abs(miniPos() - mini.z) < 0.115; mini.hits += ok; mini.said = ok ? 'Good. ' : 'Missed it. '; AudioFX.playPickup(); if (++mini.i >= steps.length) { const n = mini.hits; mini = null; if (n > 1) AudioFX.playFanfare(); { const b = done(n); open(() => ({ t, b, c: [[then === close ? doneLabel() : 'Next', '', then]] })); }; } else { mini.z = 0.2 + Math.random() * 0.6; mini.at = performance.now(); panelN++; } }]] })); }
 const miniPos = () => { const u = ((performance.now() - mini.at) / (1500 - mini.i * 170)) % 2; return u < 1 ? u : 2 - u; };
 const FOLK = {
   walt: { name: 'The Lindgrens', talk: ['Walt knew your grandfather. He says so twice, and the second time he means it. Marge has coffee on.', 'Walt shows you the plum he and your grandfather grafted in 1971. Half of it is still alive.', 'Marge asks after everyone at home, by name, in order.', 'Walt says the train used to stop here if you hung a lantern out. He is probably lying.', 'You sit in the kitchen and nobody says much. It is the good kind.'],
@@ -255,14 +264,6 @@ const FOLK = {
   ng: { name: 'The Nguyens', talk: ['Linh is putting the garden to bed. Duc is losing an argument with a gutter. Mai and Tess want to meet Rose.', 'Tess and Ben have built something in the ditch. Nobody will say what it is for.', 'Duc asks how you split cedar so straight. You admit it is mostly the cedar.', 'Linh is learning about soil and wants to see yours. You trade a bucket.', 'Mai plays you the piece she has been practicing. The left hand is nearly there.'],
     job: ['Help Duc with the gutter', 'It takes two people, a ladder, and one short disagreement.'], gifts: { 1: ['Linh loads your arms with three squash.', () => stock('squash', 3)], 2: ['A bag of herbs and a dozen eggs, and no arguing about it.', () => stock('egg', 6)], 4: ['Mai and Tess will come by every week to weed your garden. They are saving for a trampoline.', () => { state.plots.forEach(o => { o.weed = false; }); }] } } };
 function befriend(who, n) { const f = FOLK[who], out = []; for (let i = 0; i < n; i++) { const q = f.gifts[++state.fr[who]]; if (q) { q[1](); out.push(q[0]); } } return out.length ? '\n\n' + out.join('\n\n') : ''; }
-function visit(who) {
-  const g = state, f = FOLK[who], talk = f.talk[g.seen[who]++ % f.talk.length]; g.visited[who] = true; AudioFX.playChop(false);
-  open(() => ({ t: f.name, b: talk, c: [
-    ...(g.meals.length ? [[`Give them the ${g.meals[0].n.toLowerCase()}. +2 friendship`, '', () => { g.meals.shift(); note(f.name, 'The dish comes back washed, with something in it. It always will, now.' + befriend(who, 2)); }]] : []),
-    [`${f.job[0]}. Takes a while, +1 friendship`, '', () => { g.t = Math.min(g.dayLen - 1, g.t + 14); note(f.name, f.job[1] + befriend(who, 1)); }],
-    ['Bring something from the pantry. 3 food, +1 friendship', food() < 3 ? 'needs 3 food' : '', () => { eat(3); note(f.name, '“You didn’t have to do that,” which is what people say here for thank you.' + befriend(who, 1)); }],
-    ['Just sit a while. +1 peace', '', () => { g.t = Math.min(g.dayLen - 1, g.t + 5); peace(1); note(f.name, 'You stay longer than you meant to, and are glad of it.'); }]] }));
-}
 
 // ---------- drawing ----------
 let canvas, ctx, reduced = false, renderScale = 1;
@@ -299,7 +300,7 @@ function sceneOut(add, co, si) {
   add('crate', SEEDBOX.x, SEEDBOX.y, 0.2, 2, 2); add('houseWalt', WALT.x, WALT.y, 0, 3.2, 3); add('houseNg', NG.x, NG.y, 0, 3.2, 3); add('walt', WALT.x + 50, WALT.y + 86, 1.57, 2, 2); add('marge', WALT.x + 78, WALT.y + 90, 1.8, 1.9, 1.9); add('linh', NG.x + 52, NG.y + 86, 1.57, 1.9, 1.9); add('mai', NG.x + 84 + Math.sin((g.time || 0) * 0.9) * 14, NG.y + 104, 1, 1.55, 1.6);
   if (g.goat) add('goat', GOAT.x, GOAT.y, 0.6 + Math.sin((g.time || 0) * 0.4) * 0.4, 1.9, 2);
   add(g.roof >= 6 ? 'houseRoof' : 'house', HOUSE.x, HOUSE.y, 0, 3.2, 3); add(g.ruin ? 'ruin' : g.braced ? 'barnBrace' : g.barnOpen ? 'barnOpen' : 'barn', BARN.x, BARN.y, 0.12, 3.3, 3, g.braced || g.ruin ? {} : { wobble: 0.35, wobbleX: 1, wobbleY: 0 });
-  add('shed', SHED.x, SHED.y, 0, 3, 2.7); add(g.w > 3 ? 'appleBare' : g.apples > 0 ? 'apple' : 'appleLeaf', APPLE.x, APPLE.y, 0, 2.6, 2.6); add('mail', -505, 690, 0, 2.4, 2.4);
+  add('shed', SHED.x, SHED.y, 0, 3, 2.7); add('garage', GARAGE.x, GARAGE.y, 0, 2.7, 2.7); if (g.roof < 6) add('ladder', LADDER.x - 12, LADDER.y, 0, 2.4, 2.4); if (g.fence < 4) for (let i = 0; i < 4; i++) add('pole', STAKES.x, STAKES.y - 12 + i * 8, 0.1, 1.6, 1.5, { noShadow: 1 }); add(g.w > 3 ? 'appleBare' : g.apples > 0 ? 'apple' : 'appleLeaf', APPLE.x, APPLE.y, 0, 2.6, 2.6); add('mail', -505, 690, 0, 2.4, 2.4);
   for (let i = 0; i < Math.min(30, g.dry); i++) add('split', SHED.x - 32 + (i % 5) * 16, SHED.y + 6, 1.57, 1.5, 1.4, { zOffset: Math.floor(i / 5) * 7, noShadow: 1, d: 1 }); for (let i = 0; i < Math.min(24, g.green); i++) add('greenLog', SHED.x - 56 + (i % 8) * 16, SHED.y + 46, 1.57, 1.5, 1.4, { zOffset: Math.floor(i / 8) * 7, noShadow: i > 7 });
   for (const d of g.deer) add('elk', d.x, d.y, d.a, 1.7, 2, {}); for (const c of g.hens) add('hen', c.x, c.y, c.a, 1.8, 1.8);
   const bob = (m, t) => m ? Math.abs(Math.sin(t)) * 4 : 0, T = g.time || 0;
@@ -320,8 +321,7 @@ function render() {
   ctx.fillStyle = '#17331f'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
   paintGround(snow, Math.max(w, h) / zoom);
   const ring = (o, r, c) => { ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.setLineDash([12, 10]); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); };
-  const L = g.load; if (L.includes('dry') || L.includes('green')) ring(SHED, 95, '#ffd77a'); if (L.includes('green') && !g.braced && !g.ruin) ring(BARN, 122, '#ffd77a'); if (L.includes('pole') && g.braced && !g.hensIn) ring(BARN, 122, '#ffd77a'); if (L.some(k => EDIBLE[k]) || L.includes('cedar') && g.roof < 6) ring(HOUSE, 114, '#ffd77a');
-  if (L.includes('pole') && g.hensIn && g.fence < 4) ring(GARDEN, 118, '#ffd77a');
+  const L = g.load; if (L.some(k => !EDIBLE[k])) ring(SHED, 95, '#ffd77a'); if (L.some(k => EDIBLE[k])) ring(HOUSE, 114, '#ffd77a');
   if (g.t > g.dayLen - 18 && g.mode === 'play') ring(HOUSE, 205, '#ffb347');
   if (g.still > 0) { ctx.beginPath(); ctx.arc(g.p.x, g.p.y, 36, -1.57, -1.57 + g.still / 3 * 6.28); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 7; ctx.stroke(); }
   ctx.restore();
@@ -342,10 +342,10 @@ function renderMap(m) {
   const g = state, s = 118, X = x => 63 + x * 0.046, Y = y => 53 + y * 0.046, way = (q, c, lw) => { m.beginPath(); q.forEach(([x, y], i) => i ? m.lineTo(X(x), Y(y)) : m.moveTo(X(x), Y(y))); m.strokeStyle = c; m.lineWidth = lw; m.stroke(); };
   m.clearRect(0, 0, s, s); way(CROSS, '#777a76', 4); way(ROAD, '#777a76', 4); way(RAIL, '#c9c4b8', 2); m.beginPath(); LAND.forEach(([x, y], i) => i ? m.lineTo(X(x), Y(y)) : m.moveTo(X(x), Y(y))); m.closePath(); m.fillStyle = '#3f6f42'; m.fill();
   const dot = (o, c, r) => { m.fillStyle = c; m.beginPath(); m.arc(X(o.x), Y(o.y), r, 0, 7); m.fill(); };
-  for (const t of g.trees) dot(t, { snag: '#e0d6c4', cedar: '#e08a5c', hazel: '#e5cf5a', maple: '#f0a03c', fir: '#234c30' }[t.type], t.type === 'fir' ? 1.6 : 2); dot(HOUSE, '#fff', 4); dot(BARN, '#b5523a', 4); dot(SHED, '#c79a5e', 3); dot(SWING, '#ffb0c8', 3); if (g.built.little) dot(LITTLE, '#fff', 3); dot(WALT, g.visited.walt ? '#8f9a92' : '#7fc4ff', 3.5); dot(NG, g.visited.ng ? '#8f9a92' : '#7fc4ff', 3.5); dot(GARDEN, '#a9d36a', 3);
+  for (const t of g.trees) dot(t, { snag: '#e0d6c4', cedar: '#e08a5c', hazel: '#e5cf5a', maple: '#f0a03c', fir: '#234c30' }[t.type], t.type === 'fir' ? 1.6 : 2); dot(HOUSE, '#fff', 4); dot(BARN, '#b5523a', 4); dot(SHED, '#c79a5e', 3); dot(GARAGE, '#c9c2ae', 3); dot(SWING, '#ffb0c8', 3); if (g.built.little) dot(LITTLE, '#fff', 3); dot(WALT, g.visited.walt ? '#8f9a92' : '#7fc4ff', 3.5); dot(NG, g.visited.ng ? '#8f9a92' : '#7fc4ff', 3.5); dot(GARDEN, '#a9d36a', 3);
   if (g.train) for (let i = 0; i < 14; i++) dot(onRail(g.train.s - i * 90), '#ff6a3c', 2.4); dot(g.scene === 'in' ? HOUSE : g.p, '#ffe27a', 4);
 }
 
-function moveOldSave(o) { newGame(); const g = state; for (const k of ['w', 'dry', 'green', 'peace', 'roof', 'posts', 'poles', 'barnOpen', 'braced', 'hensIn', 'ruin', 'feasts', 'sundays', 'waves', 'angelus', 'suppers', 'smoke', 'baby', 'apples', 'report', 'q', 'over', 'mode']) if (k in o) g[k] = o[k]; g.pantry = { potato: o.food || 0 }; g.fr.walt = Math.min(3, o.friends || 0); g.starter = g.fr.walt > 1; const n = (o.potatoes || []).length; g.plots.forEach((p, i) => { if (i >= n) p.crop = null; }); if (g.hensIn) g.hens = Array.from({ length: 6 }, (_, i) => ({ x: BARN.x - 60 + i * 24, y: BARN.y + 95, a: i, t: i * 0.4 })); }
+function moveOldSave(o) { newGame(); const g = state; for (const k of ['w', 'dry', 'green', 'peace', 'roof', 'posts', 'poles', 'barnOpen', 'braced', 'hensIn', 'ruin', 'feasts', 'sundays', 'waves', 'angelus', 'suppers', 'smoke', 'baby', 'apples', 'report', 'q', 'over', 'mode']) if (k in o) g[k] = o[k]; g.shakes = 0; g.poles = 0; g.pantry = { potato: o.food || 0 }; g.fr.walt = Math.min(3, o.friends || 0); g.starter = g.fr.walt > 1; const n = (o.potatoes || []).length; g.plots.forEach((p, i) => { if (i >= n) p.crop = null; }); if (g.hensIn) g.hens = Array.from({ length: 6 }, (_, i) => ({ x: BARN.x - 60 + i * 24, y: BARN.y + 95, a: i, t: i * 0.4 })); }
 // Saves from the last version keep everything and gain the new parts
-function growSave(o) { newGame(); Object.assign(state, { pov: true, pitch: 0 }, o, { v: 5 }); state.kids.forEach(k => { if (!LOOKS[k.n]) k.n = 'ben'; }); state.trees = state.trees.filter(t => dist(t.x, t.y, SWING.x, SWING.y) > 95 && dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); dressAll(); }
+function growSave(o) { newGame(); Object.assign(state, { pov: true, pitch: 0 }, o, { v: 6, scene: 'out', room: 'house', cook: null }); const g = state; g.shakes = (o.shakes || 0) * 3; g.poles = o.hensIn ? 0 : o.poles || 0; g.items = g.items.filter(i => i.k !== 'egg'); g.nest = o.hensIn ? 3 : 0; if (o.scene === 'in') { g.p.x = DOOR.x; g.p.y = DOOR.y + 24; } state.kids.forEach(k => { if (!LOOKS[k.n]) k.n = 'ben'; }); state.trees = state.trees.filter(t => dist(t.x, t.y, SWING.x, SWING.y) > 95 && dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95 && dist(t.x, t.y, GARAGE.x, GARAGE.y) > 95); dressAll(); }
