@@ -6,7 +6,7 @@ const LOOKS = {
   ben: { top: '#3f8a5c', bottom: '#5a4a3a', skirt: false, style: 'cap', hatColor: '#e0a83a' } };
 const BODY = { dad: ['#eebc94', '#5a3a22', { beard: 1 }], mom: ['#eebc94', '#6a3f24', { long: 1 }], rose: ['#f2c6a0', '#8a4a22', { long: 1 }], ben: ['#f2c6a0', '#caa04c', {}] };
 const SIZE = { dad: 2.1, mom: 2, rose: 1.82, ben: 1.8 }, WHO = { dad: ['Dad', 'He knows where the tools were kept.'], mom: ['Mom', 'She has had plans for this place for years.'], rose: ['Rose', 'The oldest girl. She names everything.'], ben: ['Ben', 'The oldest boy. He is here for the train.'] };
-const dress = n => { const l = state.looks[n], b = BODY[n]; Stacks['me_' + n] = makePerson(b[0], b[1], l.top, l.bottom, { ...b[2], skirt: l.skirt, style: l.style, hatColor: l.hatColor, baby: n === 'mom' && state.baby }); };
+const dress = n => { const l = state.looks[n], b = BODY[n]; Stacks['me_' + n] = makePerson(b[0], b[1], l.top, l.bottom, { ...b[2], skirt: l.skirt, style: l.style, hatColor: l.hatColor, baby: n === 'mom' && inArms() }); };
 const dressAll = () => Object.keys(LOOKS).forEach(dress);
 const atHome = () => (state.kids.find(k => k.job === 'stay') || {}).n;
 const toyFor = () => ({ rose: ['Ben', 'Josie', 'the baby'], ben: ['Rose', 'Josie', 'the baby'] })[state.who] || ['Rose', 'Ben', 'Josie'];
@@ -39,13 +39,13 @@ const PLANS = [
 const isBuilt = p => p.id === 'roof' ? state.roof >= 6 : p.id === 'fence' ? state.fence >= 4 : !!state.built[p.id];
 const cost = p => ({ logs: p.logs || 0, shakes: p.id === 'roof' ? 6 - state.roof : p.shakes || 0, stakes: p.id === 'fence' ? 8 - state.fence * 2 : p.stakes || 0 });
 const short = p => { const g = state, c = cost(p); return (p.need && p.need(g)) || (g.green < c.logs ? `${c.logs - g.green} more green logs` : g.shakes < c.shakes ? `${c.shakes - g.shakes} more shakes` : g.stakes < c.stakes ? `${c.stakes - g.stakes} more posts` : ''); };
-function build(p) { const g = state, c = cost(p); g.green -= c.logs; g.shakes -= c.shakes; g.stakes -= c.stakes; if (p.id === 'roof') g.roof = 6; else if (p.id === 'fence') { g.fence = 4; g.fenced = true; } else g.built[p.id] = 1; if (p.id === 'little') { g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); peace(2); } AudioFX.playFanfare(); }
+function build(p) { const g = state, c = cost(p); g.green -= c.logs; g.shakes -= c.shakes; g.stakes -= c.stakes; if (p.id === 'roof') g.roof = 6; else if (p.id === 'fence') { g.fence = 4; g.fenced = true; } else if (p.id === 'newbarn') { Object.assign(g, { ruin: false, braced: true, barnOpen: true, posts: 8 }); peace(2); } else g.built[p.id] = p.id === 'orchard' ? g.year : 1; if (p.id === 'little') { g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); peace(2); } AudioFX.playFanfare(); }
 function plans() {
   const g = state; planI %= PLANS.length;
   open(() => { const p = PLANS[planI], c = cost(p), why = short(p), needs = [c.logs && c.logs + ' green logs', c.shakes && c.shakes + ' cedar shakes', c.stakes && c.stakes + ' fence posts'].filter(Boolean).join(' and ');
     return { t: p.n, pic: picPlans, picH: 262, b: p.d + (isBuilt(p) ? '' : `\nTakes ${needs}. In the woodshed: ${g.green} logs, ${g.shakes} shakes, ${g.stakes} posts.${c.shakes > g.shakes || c.stakes > g.stakes ? ' Split cedar in the woodshed to make more.' : ''}`), c: [
       ...(isBuilt(p) ? [] : [['Build it', why && (why.startsWith('needs') ? why : 'needs ' + why), () => { build(p); open(() => ({ t: p.n, pic: picPlans, picH: 262, b: p.done, c: [['Done', '', close]] })); }]]),
-      [`Next drawing (${planI + 1} of ${PLANS.length})`, '', () => { planI = (planI + 1) % PLANS.length; panelN++; AudioFX.playPickup(); }], ['Close the drawer', '', close]] }; });
+      [`Next drawing (${planI + 1} of ${PLANS.length})`, '', () => { planI = (planI + 1) % PLANS.length; panelN++; AudioFX.playPickup(); }], ['Look at the pencil marks', '', famBook], ['Close the drawer', '', close]] }; });
 }
 // Kneel at the crucifix: light the candles, then pray for someone
 function kneel() {
@@ -60,12 +60,12 @@ function kneel() {
 const ROOMS = { house: { w: 240, h: 170, H: 98, wall: 'wall', dark: '#1d1712', at: () => DOOR, lamp: [12, -92, 26, 330], glow: [0.55, 0.34, 0.12], amb: [0.86, 0.82, 0.74],
   F: { shelf: [-190, -138], counter: [-92, -134], stove: [12, -132], altar: [100, -146], wardrobe: [186, -138], table: [-50, 14], desk: [190, 40], bed: [186, 122], rocker: [-196, 26], larder: [-210, 112], door: [0, 160] },
   hit: [['shelf', 38, 22], ['counter', 50, 28], ['stove', 38, 30], ['altar', 26, 20], ['wardrobe', 42, 26], ['table', 60, 40], ['desk', 42, 30], ['bed', 40, 46], ['rocker', 22, 22], ['larder', 26, 40]],
-  spots: { shelf: [-190, -92, 36], counter: [-92, -88, 22], stove: [12, -84, 30], altar: [100, -106, 34], wardrobe: [186, -94, 38], table: [-50, 72, 14], desk: [140, 40, 18], larder: [-164, 112, 26], door: [0, 142, 0] } } };
+  spots: { shelf: [-190, -92, 36], counter: [-92, -88, 22], stove: [12, -84, 30], altar: [100, -106, 34], wardrobe: [186, -94, 38], table: [-50, 72, 14], desk: [140, 40, 18], larder: [-164, 112, 26], rocker: [-150, 34, 24], door: [0, 142, 0] } } };
 let ROOM = ROOMS.house, F = ROOM.F;
 const setRoom = r => { state.room = r; ROOM = ROOMS[r]; F = ROOM.F; };
 function goIn(r = 'house') { const g = state; setRoom(r); g.scene = 'in'; Object.assign(g.p, { x: 0, y: ROOM.h - 42, vx: 0, vy: 0, a: -1.57 }); g.camX = 0; g.camY = 70; g.targetCameraAngle = g.cameraAngle = 0.18; if (g.pov) facePOV(-1.57); AudioFX.playChop(false); if (r === 'house' && g.load.some(k => EDIBLE[k])) { g.load = g.load.filter(k => !(EDIBLE[k] && (stock(k, 1), true))); AudioFX.playPickup(); } if (r === 'shed') deliver0(); const seen = g.beenIn ||= {}; if (!seen[r]) { seen[r] = 1; toast(GREET[r] || 'Start at the pantry shelf to make supper. The larder is on the left. The wardrobe and Grandpa’s plans are on the right.'); } }
 const deliver0 = () => { const g = state, to = { dry: 'dry', green: 'green', cedar: 'bolts', pole: 'poles' }; g.load = g.load.filter(k => to[k] ? (g[to[k]]++, false) : true); };
-function goOut() { const g = state, d = ROOM.at(); g.scene = 'out'; Object.assign(g.p, { x: d.x, y: d.y + 24, vx: 0, vy: 0, a: 1.57 }); setRoom('house'); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { if (k.job !== 'follow') return; k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
+function goOut() { if (ROOM.town) return leaveTown(); const g = state, d = ROOM.at(); g.scene = 'out'; Object.assign(g.p, { x: d.x, y: d.y + 24, vx: 0, vy: 0, a: 1.57 }); setRoom('house'); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { if (k.job !== 'follow') return; k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
 const by = (k, r = 74) => dist(state.p.x, state.p.y, F[k][0], F[k][1]) < r;
 const STAGE = { chop: 'counter', cook: 'stove', serve: 'table' };
 function insideContext() {
@@ -74,6 +74,7 @@ function insideContext() {
   if (ROOM.context) return ROOM.context();
   if (c && by(STAGE[c.stage], c.stage === 'serve' ? 90 : 74)) return { label: { chop: 'Get it ready', cook: c.oven ? 'Bake it' : 'Cook it', serve: 'Set the table' }[c.stage], fn: () => ({ chop: startChop, cook: startStove, serve: startServe })[c.stage]() };
   if (by('shelf')) return { label: c ? 'Put it all back' : 'Choose a supper', fn: () => { if (c) { if (c.stage === 'chop') { const r = RECIPES.find(r => r.n === c.n); for (const k in r.u) stock(k, r.u[k]); g.cook = null; toast('Back on the shelf.'); } else toast('Too late now. Finish it!'); } else pantry(); } };
+  if (g.book && by('rocker', 60)) return { label: 'Read aloud', fn: () => readBook(g.bookI || 0) };
   if (by('larder')) return { label: 'Open the larder', fn: larder };
   if (by('wardrobe')) return { label: 'Change clothes', fn: wardrobe };
   if (by('desk')) return { label: 'Look at the plans', fn: plans };
@@ -88,7 +89,7 @@ function pantry() {
 function finishCook() { const g = state, c = g.cook, q = c.score >= 1.1 ? 2 : 1; g.cook = null; g.cooked[c.n] = 1; g.meals.push({ n: c.n, q }); AudioFX.playFanfare(); note(c.n, q > 1 ? 'Everyone went quiet, which is the best sound there is at supper. Worth 2 peace tonight, or carry it to a neighbor.' : 'A little lopsided, and all of it eaten. Worth 1 peace tonight, or carry it to a neighbor.'); }
 
 function updateInside(dt) {
-  const g = state, p = g.p, K = g.keys; g.t += dt * (g.room === 'house' ? 0.25 : 0.5); if (p.hop > 0) p.hop = Math.max(0, p.hop - dt * 1.6); g.time = (g.time || 0) + dt;
+  const g = state, p = g.p, K = g.keys; g.t += dt * (g.room === 'house' || ROOM.town ? 0.25 : 0.5); if (p.hop > 0) p.hop = Math.max(0, p.hop - dt * 1.6); g.time = (g.time || 0) + dt;
   const side = g.pov ? -1 : 1; if (K.KeyQ) g.targetCameraAngle -= dt * 1.9 * side; if (K.KeyE) g.targetCameraAngle += dt * 1.9 * side;
   let ix = g.joy.x, iy = g.joy.y; if (K.KeyW || K.ArrowUp) iy--; if (K.KeyS || K.ArrowDown) iy++; if (K.KeyA || K.ArrowLeft) ix--; if (K.KeyD || K.ArrowRight) ix++;
   if (g.pov) { g.targetCameraAngle -= Math.max(-1, Math.min(1, ix)) * dt * 2; ix = 0; }
@@ -98,6 +99,7 @@ function updateInside(dt) {
   p.x = Math.max(-ROOM.w + 18, Math.min(ROOM.w - 18, p.x)); p.y = Math.max(-ROOM.h + 18, Math.min(ROOM.h - 14, p.y));
   for (const [k, hw, hh] of ROOM.hit) { const dx = p.x - F[k][0], dy = p.y - F[k][1], ox = hw + 6 - Math.abs(dx), oy = hh + 6 - Math.abs(dy); if (ox > 0 && oy > 0) { if (ox < oy) p.x += ox * Math.sign(dx || 1); else p.y += oy * Math.sign(dy || 1); } }
   p.x = Math.max(-ROOM.w + 18, Math.min(ROOM.w - 18, p.x)); p.y = Math.max(-ROOM.h + 18, Math.min(ROOM.h - 14, p.y));
+  if (ROOM.town) moveCrew(dt, o => { for (const [k, hw, hh] of ROOM.hit) { const dx = o.x - F[k][0], dy = o.y - F[k][1], ox = hw + 6 - Math.abs(dx), oy = hh + 6 - Math.abs(dy); if (ox > 0 && oy > 0) { if (ox < oy) o.x += ox * Math.sign(dx || 1); else o.y += oy * Math.sign(dy || 1); } } o.x = Math.max(-ROOM.w + 18, Math.min(ROOM.w - 18, o.x)); o.y = Math.max(-ROOM.h + 18, Math.min(ROOM.h - 14, o.y)); });
   const a = 1 - Math.exp(-dt * 5); g.camX += (p.x * 0.8 - g.camX) * a; g.camY += (p.y * 0.75 - 25 - g.camY) * a;
   if (!g.warned && g.t > g.dayLen - 18) { g.warned = true; toast('It’s getting dark out.'); }
   if (g.t >= g.dayLen) dusk();
@@ -109,13 +111,13 @@ function paintFloor() {
   ctx.fillStyle = '#8f3f34'; ctx.beginPath(); ctx.ellipse(108, 78, 62, 44, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#e2c27a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(108, 78, 50, 34, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#6a5a44'; ctx.fillRect(-34, 142, 68, 24);
 }
 function sceneIn(add) {
-  if (ROOM.scene) { ROOM.scene(add); const g = state, p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : Math.sin((p.hop || 0) * 3.14) * 30 }); return; }
+  if (ROOM.scene) { ROOM.scene(add); if (ROOM.town) drawCrew(add); const g = state, p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : Math.sin((p.hop || 0) * 3.14) * 30 }); return; }
   const g = state, T = g.time || 0;
   const put = (k, s, sc, gap, a = 0, o) => add(s || k, F[k][0], F[k][1], a, sc, gap, o); put('shelf', 0, 2.8, 2.6); put('counter', 0, 2.7, 2.5); put('stove', 0, 2.7, 2.5); put('altar', 0, 2.3, 2.2); put('wardrobe', 0, 2.8, 2.6); put('table', 0, 2.5, 2.2); put('desk', 0, 2.6, 2.4); put('bed', 0, 2, 2.2, 1.57); put('larder', 0, 2.8, 2.6, -1.57); put('rocker', 0, 2.4, 2.2, 0.3 + Math.sin(T * 1.6) * 0.06);
   for (const [x, y, a] of [[-88, 58, -1.57], [-46, 60, -1.57], [-88, -32, 1.57], [-46, -32, 1.57], [-122, 14, 0]]) add('chair', x, y, a, 2.1, 2);
   if (g.meals.length || g.cook && g.cook.stage === 'serve') add('pot', F.table[0], F.table[1], 0, 2, 2, { zOffset: 26, noShadow: 1, d: 2 }); if (g.cook && g.cook.stage === 'cook') add('pot', F.stove[0] - 14, F.stove[1], 0, 2, 2, { zOffset: 34, noShadow: 1, d: 2 });
   if (g.meals.length) for (const [x, y] of [[-92, -6], [-92, 34], [-8, -6], [-8, 34]]) add('plate', x, y, 0, 1.8, 1.6, { zOffset: 26, noShadow: 1, d: 2 });
-  const n = atHome(); if (n) add('me_' + n, F.rocker[0] + 6, F.rocker[1], 0.2, SIZE[n], SIZE[n], { zOffset: 8, d: 2 }); add('josie', 108 + Math.sin(T * 0.6) * 18, 78, Math.cos(T * 0.6) > 0 ? 0 : 3.1, 1.3, 1.4);
+  const n = atHome(); if (n) add('me_' + n, F.rocker[0] + 6, F.rocker[1], 0.2, SIZE[n], SIZE[n], { zOffset: 8, d: 2 }); add('josie', 108 + Math.sin(T * 0.6) * 18, 78, Math.cos(T * 0.6) > 0 ? 0 : 3.1, josieSize(), josieSize() + 0.1); addLittles(add, 96, 96);
   const p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : 0 }); if (g.cook) add('pot', p.x, p.y, p.a, 1.3, 1.3, { zOffset: 40, noShadow: 1, d: 1 });
 }
 function renderInside() {

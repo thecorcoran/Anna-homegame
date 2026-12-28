@@ -19,6 +19,8 @@ Pick your car in the garage and drive anywhere: church, the store, the cousins, 
 - `places.js`: the barn, woodshed and garage insides, splitting cedar, the larder, the store, and trading. Prices and trades are near the middle.
 - `drive.js`: the county, its roads and places, the cars, driving and the GPS. The county is made up.
 - `family.js`: who is in the family and the jobs they can be given.
+- `years.js`: spring, summer and the years after: what grows, who grows up, the later feasts and the longer list of pencil marks. The farm is saved in the browser and never has to start over.
+- `town.js`: getting out of the car, and the insides of the store, the church and the library. The books are written here too.
 - `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
 - `pictures.js`: the pictures in the pop-up windows: pantry, plans, crucifix and workbench.
 - `pov.js`: the walking view. It turns the same blocks into 3D with plain WebGL.
