@@ -26,7 +26,7 @@ const KIND = {
   hazel: { hp: 2, scale: 2.5, gap: 2.5, r: 14, stack: 'hazel', gives: 'pole', n: 2, name: 'hazel' } };
 const TREE_SPECS = {}; for (const k in KIND) TREE_SPECS[k] = { stack: KIND[k].stack, scale: KIND[k].scale, sliceGap: KIND[k].gap };
 const ITEM = { dry: 'split', green: 'greenLog', cedar: 'shake', pole: 'pole', potato: 'food', apple: 'fApple', nut: 'fNut', mushroom: 'fMush', kale: 'fKale', egg: 'fEgg' };
-const EDIBLE = { potato: 'potatoes', apple: 'apples', nut: 'hazelnuts', mushroom: 'chanterelles', kale: 'kale', egg: 'eggs', squash: 'squash', milk: 'milk', jam: 'jam', orange: 'oranges', flour: 'flour', bean: 'dry beans', ham: 'ham' };
+const EDIBLE = { potato: 'potatoes', apple: 'apples', nut: 'hazelnuts', mushroom: 'chanterelles', kale: 'kale', egg: 'eggs', squash: 'squash', milk: 'milk', jam: 'jam', orange: 'oranges', flour: 'flour', bean: 'dry beans', ham: 'ham', clam: 'clams' };
 // The neighbors, and the ground you can walk on outside the fence: [x1, y1, x2, y2, width]
 const WALT = { x: -980, y: 640, r: 58, dx: -980, dy: 722 }, NG = { x: -10, y: 1310, r: 58, dx: -10, dy: 1392 };
 const PATHS = [[-480, 722, -940, 755, 28], [-676, 520, -733, 1040, 44], [-960, 765, -930, 770, 90], [-150, 1020, -150, 1390, 26], [-150, 1420, 20, 1425, 60]];
@@ -46,13 +46,13 @@ function newGame() {
   put('snag', 9, -850, 130); put('maple', 5, -500, 190); put('hazel', 8, -200, 230); put('cedar', 8, -900, 120); put('fir', 8, 150, 1000, 1); put('fir', 28, -960, 150);
   const far = []; while (far.length < 80) { const x = -1100 + rnd() * 2300, y = -1500 + rnd() * 2900; if (!inLand(x, y) && nearOn(LAND, x, y, true).d > 40 && nearOn(RAIL, x, y).d > 85 && nearOn(ROAD, x, y).d > 85 && nearOn(CROSS, x, y).d > 85 && !PATHS.some(q => segD(q, x, y).d < q[4] + 50) && dist(x, y, WALT.x, WALT.y) > 170 && dist(x, y, NG.x, NG.y) > 170 && !far.some(f => dist(f.x, f.y, x, y) < 90)) far.push({ x, y, a: rnd() * 6 }); }
   const sticks = []; for (let i = 0; i < 9; i++) { const [x, y] = spot(-700, 150, 40); sticks.push({ k: 'dry', x, y, a: rnd() * 6 }); }
-  state = { v: 6, room: 'house', cash: 10, jars: 4, larder: {}, bolts: 0, stakes: 0, nest: 0, pov: povReady(), pitch: 0, who: 'dad', looks: JSON.parse(JSON.stringify(LOOKS)), scene: 'out', cook: null, built: {}, shakes: 0, swung: false, highest: 0, swungWeek: -1, mode: 'title', w: 0, t: 0, dayLen: DAY, cameraAngle: 0.3, targetCameraAngle: 0.3, camX: HOUSE.x, camY: HOUSE.y, zoom: 1, shake: 0,
+  state = { v: 7, car: { t: 'pickup', c: '#4a7f86', x: 'none' }, gps: '', spd: 0, room: 'house', cash: 10, jars: 4, larder: {}, bolts: 0, stakes: 0, nest: 0, pov: povReady(), pitch: 0, who: 'dad', looks: JSON.parse(JSON.stringify(LOOKS)), scene: 'out', cook: null, built: {}, shakes: 0, swung: false, highest: 0, swungWeek: -1, mode: 'title', w: 0, t: 0, dayLen: DAY, cameraAngle: 0.3, targetCameraAngle: 0.3, camX: HOUSE.x, camY: HOUSE.y, zoom: 1, shake: 0,
     p: { x: HOUSE.x, y: HOUSE.y + 95, a: 1.57, vx: 0, vy: 0, swing: 0, cool: 0, walk: 0 }, kids: [{ n: 'rose', x: HOUSE.x - 45, y: HOUSE.y + 110, a: 0 }, { n: 'ben', x: HOUSE.x - 65, y: HOUSE.y + 130, a: 0 }],
     trees, far, stumps: [], seedlings: [], falling: [], items: sticks, load: [], parts: [], plots: Array.from({ length: 12 }, (_, i) => ({ crop: 'potato', age: 9, x: GARDEN.x - 54 + (i % 4) * 36, y: GARDEN.y - 36 + Math.floor(i / 4) * 36, eat: 0, weed: false })),
     apples: 6, deer: [{ x: -200, y: -200, a: 0, t: 0 }, { x: 60, y: -350, a: 2, t: 2 }], hens: [],
     dry: 5, green: 0, pantry: { potato: 3, apple: 1 }, meals: [], cooked: {}, seed: 'kale', fence: 0, starter: false, goat: false, milked: false, fr: { walt: 0, ng: 0 }, seen: { walt: 0, ng: 0 }, visited: {}, toys: 0, hide: null, played: false, breadWeek: -1, sprouts: 0, peace: 6, roof: 0, posts: 0, poles: 0, barnOpen: false, braced: false, hensIn: false, ruin: false, feasts: 0, sundays: 0, waves: 0, angelus: 0, suppers: 0, smoke: 0, baby: '',
     train: null, trainAt: 12, waved: false, bell: 0, still: 0, prayed: false, wind: 0, rain: [], keys: {}, joy: { x: 0, y: 0 }, held: false, q: ['intro'], over: '' };
-  setRoom('house'); dressAll(); mushrooms();
+  setRoom('house'); makeTeam(); dressCar(); dressAll(); mushrooms();
 }
 const some = (n, k) => `${n} ${n === 1 ? ({ potato: 'potato', apple: 'apple', nut: 'hazelnut', mushroom: 'chanterelle', egg: 'egg', orange: 'orange' }[k] || EDIBLE[k]) : EDIBLE[k]}`;
 const total = k => (state.pantry[k] || 0) + (state.larder[k] || 0), food = () => Object.keys(EDIBLE).reduce((a, k) => a + total(k), 0), has = (k, n = 1) => total(k) >= n;
@@ -80,6 +80,7 @@ const bells = () => tone([0, 1, 2].flatMap(i => [[523, i * 1.1], [1046, i * 1.1]
 // What the one button does right here, nearest and most useful first
 function context() {
   if (state.scene === 'in') return insideContext();
+  if (state.scene === 'drive') return driveContext();
   const g = state, p = g.p, fx = p.x + Math.cos(p.a) * 24, fy = p.y + Math.sin(p.a) * 24;
   if (!g.waved && railGap(p) < 300 && trainNear()) return { label: 'Wave!', fn: wave };
   let best = null, bd = 1e9;
@@ -139,7 +140,8 @@ function update(dt) {
   if (g.shake > 0) g.shake = Math.max(0, g.shake - dt * 26);
   if (g.mode === 'title') g.targetCameraAngle += dt * 0.12;
   if (g.mode !== 'play') return;
-  if (g.scene === 'in') return updateInside(dt);
+  if (g.scene === 'drive') return updateDrive(dt);
+  if (g.scene === 'in') { tendKids(dt); return updateInside(dt); }
   const side = g.pov ? -1 : 1; if (g.keys.KeyQ) g.targetCameraAngle -= dt * 1.9 * side; if (g.keys.KeyE) g.targetCameraAngle += dt * 1.9 * side;
   g.t += dt; g.time = (g.time || 0) + dt;
   let ix = g.joy.x, iy = g.joy.y; const K = g.keys;
@@ -154,8 +156,7 @@ function update(dt) {
   push(HOUSE, HOUSE.r + 13); push(SHED, SHED.r + 10); push(BARN, g.ruin ? 40 : BARN.r + 13); push(APPLE, 26); push(SWING, 28); if (g.built.little) push(LITTLE, 56); push(GARAGE, 54); push(WALT, 72); push(NG, 72);
   [nx, ny] = walkable(nx, ny); p.x = nx; p.y = ny; p.swing = Math.max(0, p.swing - dt); p.cool -= dt; if (p.puff > 0) p.puff -= dt;
   if (g.held && p.cool <= 0) { const c = context(); if (c && c.rep) act(); }
-  // Rose and Ben keep up, and stand well back while you chop
-  g.kids.forEach((k, i) => { const t = k.home ? { x: HOUSE.x + 30, y: HOUSE.y + 95 } : p, d = dist(k.x, k.y, t.x, t.y), back = k.home ? 6 : p.cool > -0.6 ? 105 : 44 + i * 26; if (Math.abs(d - back) > 8) { const a = Math.atan2(t.y - k.y, t.x - k.x) + (i ? 0.35 : -0.35), s = d > back ? Math.min(250, (d - back) * 3.2) : -90; k.x += Math.cos(a) * s * dt; k.y += Math.sin(a) * s * dt; k.a = Math.atan2(t.y - k.y, t.x - k.x); k.m = 1; } else k.m = 0; });
+  tendKids(dt);
   // Falling trees leave their logs on the ground where they land
   for (const f of g.falling) { f.progress += dt * 1.15; if (f.progress >= 1.1) { f.done = 1; g.shake = 7; const s = KIND[f.type]; drop(s.gives, f.x, f.y, s.n + (g.barnOpen ? 1 : 0), f.fallDir); burst(f.x + Math.cos(f.fallDir) * 60, f.y + Math.sin(f.fallDir) * 60, 5, '#5f9a5a', 16, 130); } }
   g.falling = g.falling.filter(f => !f.done);
@@ -181,13 +182,14 @@ function update(dt) {
 }
 
 function dusk() {
-  const g = state, out = []; g.mode = 'card'; let n = need(); const home = g.scene === 'in' ? near(HOUSE, 210, ROOMS[g.room].at()) : near(HOUSE, 210); g.scene = 'out';
+  const g = state, out = []; g.mode = 'card'; let n = need(); const home = g.scene === 'drive' ? false : g.scene === 'in' ? near(HOUSE, 210, ROOMS[g.room].at()) : near(HOUSE, 210); g.scene = 'out';
   if (home) { peace(1); g.suppers++; out.push(['Home for supper', '+1 peace']); } else out.push(['Supper went cold without you', '']);
   const d = Math.min(g.dry, n); g.dry -= d; n -= d; out.push([`Burned ${d} dry wood`, `${g.dry} left`]);
   if (n) { const k = Math.min(n, Math.floor(g.green / 2)); g.green -= k * 2; n -= k; if (k) { g.smoke++; peace(-1); out.push([`Burned ${k * 2} green wood, all hiss and smoke`, '−1 peace']); } }
   if (n) { peace(-3); out.push(['The stove went out. Everyone slept in one bed', '−3 peace']); }
   if (g.meals.length) { const i = Math.max(0, g.meals.findIndex(m => m.n !== g.lastMeal)), m = g.meals.splice(i, 1)[0], again = m.n === g.lastMeal, q = again ? m.q - 1 : m.q; g.lastMeal = m.n; peace(q); eat(2); out.push([again ? `${m.n}. Again` : `Supper: ${m.n.toLowerCase()}`, q ? `+${q} peace` : '']); }
   else { g.lastMeal = ''; const e = eat(4); if (e < 4) { peace(-1); out.push(['Nothing cooked, and the cupboard was thin', '−1 peace']); } else out.push(['Nothing cooked. Everyone picked at the pantry', `${food()} food left`]); }
+  if (g.book && home) { peace(1); out.push([`Read aloud: ${g.book}`, '+1 peace']); g.book = ''; }
   { const lost = spoil(); if (lost.length) out.push([`Went soft on the shelf: ${lost.join(', ')}`, 'put some up']); }
   g.cash += 8; out.push(['Paycheck', `+$8, $${g.cash} in all`]);
   peace(-DRAIN[g.w]); out.push([g.w < 4 ? 'A tiring week' : 'The long dark', `−${DRAIN[g.w]} peace`]);
@@ -199,7 +201,7 @@ function sunday(work) {
   if (g.peace <= 0) { g.over = 'town'; return; }
   g.report = null; g.w++; if (g.w >= WEEKS.length) { g.over = 'home'; return; }
   setRoom('house'); Object.assign(g, { scene: 'out', cook: null, prayedIn: false, t: 0, dayLen: DAY + (work ? 22 : 0), train: null, trained: false, trainAt: 14 + (g.w * 17) % 40, visited: {}, milked: false, played: false, hide: null, waved: false, bell: 0, prayed: false, still: 0, warned: false, held: false });
-  Object.assign(g.p, { x: HOUSE.x, y: HOUSE.y + 95, vx: 0, vy: 0, a: 1.57 }); if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; k.home = (g.w === 8 || g.w === 9) && i === 0; });
+  Object.assign(g.p, { x: HOUSE.x, y: HOUSE.y + 95, vx: 0, vy: 0, a: 1.57 }); if (g.pov) facePOV(1.57); g.gone = false; g.kids.forEach((k, i) => { k.bag = []; k.tm = 0; k.go = null; if (g.w === 8 && i === 0) setJob(k, 'stay'); if (g.w === 10 && i === 0) setJob(k, 'follow'); if (k.job === 'follow') { k.x = g.p.x - 40 + i * 50; k.y = g.p.y + 30; } });
   g.items = g.items.filter(i => i.k !== 'mushroom'); mushrooms();
   g.plots.forEach((o, i) => { if (o.crop === 'potato' && g.w > 5) o.crop = null; o.eat = 0; if (!o.weed) o.age++; if (o.crop && o.crop !== 'potato' && g.w < 8) o.weed = o.weed || (i * 7 + g.w * 5) % 4 === 0; if (g.fr.ng >= 4) o.weed = false; });
   if (g.built.little) { g.dry += 2; if (g.w % 2 === 0 && g.meals.length < 3) g.meals.push({ n: ['Nana’s pot roast', 'Nana’s pierogi', 'Nana’s chicken and dumplings'][(g.w / 2) % 3], q: 2 }); }
@@ -221,12 +223,12 @@ const CARDS = {
   box: g => ({ t: 'A box on the porch', b: 'No note. Six potatoes, a squash, a jar of jam and a loaf in a dish towel. It is Marge’s dish towel.', c: [['Carry it in', '', () => { stock('potato', 6); stock('squash', 1); stock('jam', 2); }]] }),
   abbot: g => g.hensIn ? { t: 'Blessing of the animals', b: 'Six hens went to church in a dog crate. One laid an egg during the prayers.', c: [['Amen. +1 peace', '', () => peace(1)]] } : null };
 const WHEN = { 2: 'souls', 3: 'martin', 4: 'wind', 5: 'thanks', 7: 'xmas', 8: 'baby', 9: 'ice', 10: 'abbot' };
-function marks() { const g = state, k = n => g.trees.filter(t => t.type === n).length, c = n => g.plots.filter(o => o.crop === n).length; return [['The barn is standing', g.braced], ['The roof is tight', g.roof >= 6], ['Hens behind a hazel fence', g.hensIn], ['A deer fence around the garden', !!g.fenced], ['Garlic or beans in for spring', c('garlic') + c('beans') >= 4], ['Kale picked from the snow', !!g.snowKale], ['Twelve foods put up in the larder', (g.putUp || 0) >= 12], ['Four different suppers cooked', Object.keys(g.cooked).length >= 4], ['A carved toy for every child', g.toys >= 3], ['Good friends with the Lindgrens', g.fr.walt >= 4], ['Good friends with the Nguyens', g.fr.ng >= 4], ['20 big firs left for the grandchildren', k('fir') >= 20], ['Three seedlings planted', g.seedlings.length >= 3], ['Nana and Papa moved in', !!g.built.little], ['Swung as high as the rope goes', g.highest > 0.99], ['Three feasts kept', g.feasts >= 3], ['Nine Sundays kept', g.sundays >= 9], ['Eight Angelus bells', g.angelus >= 8], ['The engineer waves first', g.waves >= 6]]; }
+function marks() { const g = state, k = n => g.trees.filter(t => t.type === n).length, c = n => g.plots.filter(o => o.crop === n).length; return [['The barn is standing', g.braced], ['The roof is tight', g.roof >= 6], ['Hens behind a hazel fence', g.hensIn], ['A deer fence around the garden', !!g.fenced], ['Garlic or beans in for spring', c('garlic') + c('beans') >= 4], ['Kale picked from the snow', !!g.snowKale], ['Twelve foods put up in the larder', (g.putUp || 0) >= 12], ['Four different suppers cooked', Object.keys(g.cooked).length >= 4], ['A carved toy for every child', g.toys >= 3], ['Good friends with the Lindgrens', g.fr.walt >= 4], ['Good friends with the Nguyens', g.fr.ng >= 4], ['20 big firs left for the grandchildren', k('fir') >= 20], ['Three seedlings planted', g.seedlings.length >= 3], ['Nana and Papa moved in', !!g.built.little], ['Swung as high as the rope goes', g.highest > 0.99], ['Every place on the map visited', Object.keys(g.seenPlaces || {}).length >= 7], ['Three feasts kept', g.feasts >= 3], ['Nine Sundays kept', g.sundays >= 9], ['Eight Angelus bells', g.angelus >= 8], ['The engineer waves first', g.waves >= 6]]; }
 function jobs() {
   const g = state, o = [], P = (c, t) => c && o.push(t), n = k => g.plots.filter(k).length;
   P(g.dry < need(), 'Dry wood for tonight'); P(g.cook, `Finish making the ${g.cook && g.cook.n.toLowerCase()}`); P(!g.meals.length && !g.cook, RECIPES.some(canCook) ? 'Go in and make supper' : 'Find something to cook'); P(!g.barnOpen && !g.ruin, 'See what’s in the barn'); P(!g.braced && !g.ruin && g.w > 1, `Barn posts: ${g.posts}/8 green logs`);
   P(!g.visited.walt && !g.visited.ng, 'Visit a neighbor'); P(n(x => x.crop === 'potato') && g.w < 6, 'Dig the potatoes'); P(n(x => x.crop === 'kale' && x.age >= 2), 'Pick kale'); P(n(x => x.weed), 'Weed the garden'); P(n(x => !x.crop) && g.w < 7, 'Plant the empty rows'); P(g.goat && !g.milked, 'Milk Dorcas');
-  P(g.nest, 'Gather the eggs'); P(g.roof < 6, g.shakes >= 6 - g.roof ? 'Patch the roof' : g.bolts ? 'Split shakes in the woodshed' : 'Fell a cedar for roof shakes'); P(g.fence < 4, g.stakes + g.poles > 1 ? `Build the deer fence ${g.fence}/4` : 'Split posts for a deer fence'); P(Object.keys(SOFT).some(k => g.pantry[k] > 3), 'Put food up in the larder'); P(g.braced && !g.hensIn && g.w > 2, `Hazel poles for a hen pen ${Math.min(4, g.poles)}/4`); P(g.barnOpen && g.toys < 3 && g.w < 7, `Carve toys for Christmas ${g.toys}/3`); P(!g.built.little && g.roof >= 6 && g.w > 1, `Little house for Nana and Papa: ${Math.min(14, g.green)}/14 logs`); P(food() < 6, 'Drive to the store'); P(!g.played, 'Play with Josie'); P(!g.swung, 'Try the swing'); P(g.w < 6 && g.items.some(i => i.k === 'mushroom'), 'Chanterelles under the firs'); P(g.w > 1 && g.seedlings.length < 3, `Plant seedlings ${g.seedlings.length}/3`);
+  P(g.nest, 'Gather the eggs'); P(g.roof < 6, g.shakes >= 6 - g.roof ? 'Patch the roof' : g.bolts ? 'Split shakes in the woodshed' : 'Fell a cedar for roof shakes'); P(g.fence < 4, g.stakes + g.poles > 1 ? `Build the deer fence ${g.fence}/4` : 'Split posts for a deer fence'); P(Object.keys(SOFT).some(k => g.pantry[k] > 3), 'Put food up in the larder'); P(g.braced && !g.hensIn && g.w > 2, `Hazel poles for a hen pen ${Math.min(4, g.poles)}/4`); P(g.barnOpen && g.toys < 3 && g.w < 7, `Carve toys for Christmas ${g.toys}/3`); P(!g.built.little && g.roof >= 6 && g.w > 1, `Little house for Nana and Papa: ${Math.min(14, g.green)}/14 logs`); P(food() < 6, 'Drive to the store'); P(Object.keys(g.seenPlaces || {}).length < 7, `Places visited: ${Object.keys(g.seenPlaces || {}).length}/7`); P(!g.played, 'Play with Josie'); P(!g.swung, 'Try the swing'); P(g.w < 6 && g.items.some(i => i.k === 'mushroom'), 'Chanterelles under the firs'); P(g.w > 1 && g.seedlings.length < 3, `Plant seedlings ${g.seedlings.length}/3`);
   return o.slice(0, 4);
 }
 
@@ -241,11 +243,11 @@ const RECIPES = [
   { n: 'Goat cheese on toast', u: { milk: 2 }, s: ['Warm the milk', 'Cut the curd', 'Toast the bread'] },
   { n: 'Colcannon', u: { potato: 2, kale: 1 }, s: ['Boil the potatoes', 'Wilt the kale', 'Mash it'] },
   { n: 'Sourdough and jam', u: { jam: 1 }, bread: true, s: [] },
-  { n: 'Ham and beans', u: { ham: 1, bean: 2 } }, { n: 'Pancakes', u: { flour: 1, egg: 1, milk: 1 } }, { n: 'Apple dumplings', u: { flour: 1, apple: 2 } }, { n: 'Biscuits and jam', u: { flour: 1, jam: 1 } }];
+  { n: 'Ham and beans', u: { ham: 1, bean: 2 } }, { n: 'Pancakes', u: { flour: 1, egg: 1, milk: 1 } }, { n: 'Apple dumplings', u: { flour: 1, apple: 2 } }, { n: 'Biscuits and jam', u: { flour: 1, jam: 1 } }, { n: 'Clam chowder', u: { clam: 3, potato: 1, milk: 1 } }];
 const canCook = r => Object.entries(r.u).every(([k, n]) => has(k, n)) && (!r.bread || state.starter);
 // panel: a card opened in the middle of a day. Time stops while it is up.
 let panel = null, panelN = 0;
-let doneLabel = () => state.scene === 'in' ? 'Done' : 'Back outside';
+let doneLabel = () => state.scene === 'drive' ? 'Back to the car' : state.scene === 'in' ? 'Done' : 'Back outside';
 const open = f => { panel = f; panelN++; state.mode = 'card'; state.held = false; state.keys = {}; }, close = () => { panel = null; state.mode = state.q.length ? 'card' : 'play'; };
 const note = (t, b, l = doneLabel()) => open(() => ({ t, b, c: [[l, '', close]] }));
 function bench() {
@@ -274,8 +276,7 @@ function paintGround(snow, vs) {
   const poly = (...q) => { ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
   const tri = () => poly(...LAND), line = (q, c, lw, dash) => { ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.setLineDash(dash || []); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]); };
   // the neighbors' ground, the road, the railroad
-  ctx.fillStyle = '#1e4029'; ctx.fillRect(-4200, -4800, 8400, 9600);
-  for (const q of [CROSS, ROAD]) { line(q, '#6a6a5c', 112); line(q, '#4a4c4a', 92); } for (const q of [CROSS, ROAD]) line(q, '#d8b84a', 4, [46, 44]);
+  ctx.fillStyle = snow ? '#8fa596' : '#3a6b3c'; ctx.fillRect(-7000, -7000, 14000, 14000); paintCounty(snow, line, poly);
   tri(); ctx.fillStyle = '#35613c'; ctx.fill(); ctx.save(); tri(); ctx.clip();
   poly([-700, 190], [-330, 150], [-80, 210], [140, 170], [330, 250], [390, 480], [470, 700], [470, 1200], [-700, 1200]); ctx.fillStyle = '#7d9a45'; ctx.fill();
   for (let x = -540; x < 540; x += 90) for (let y = -1080; y < 1130; y += 90) if (((x + y) / 90) % 2 === 0 && Math.abs(x - g.camX) < vs && Math.abs(y - g.camY) < vs) { ctx.fillStyle = y < 170 ? 'rgba(20,50,28,.28)' : 'rgba(170,185,80,.22)'; ctx.fillRect(x, y, 90, 90); }
@@ -304,20 +305,19 @@ function sceneOut(add, co, si) {
   for (let i = 0; i < Math.min(30, g.dry); i++) add('split', SHED.x - 32 + (i % 5) * 16, SHED.y + 6, 1.57, 1.5, 1.4, { zOffset: Math.floor(i / 5) * 7, noShadow: 1, d: 1 }); for (let i = 0; i < Math.min(24, g.green); i++) add('greenLog', SHED.x - 56 + (i % 8) * 16, SHED.y + 46, 1.57, 1.5, 1.4, { zOffset: Math.floor(i / 8) * 7, noShadow: i > 7 });
   for (const d of g.deer) add('elk', d.x, d.y, d.a, 1.7, 2, {}); for (const c of g.hens) add('hen', c.x, c.y, c.a, 1.8, 1.8);
   const bob = (m, t) => m ? Math.abs(Math.sin(t)) * 4 : 0, T = g.time || 0;
-  for (const k of g.kids) add('me_' + k.n, k.x, k.y, k.a, SIZE[k.n], SIZE[k.n], { zOffset: g.waved && g.train && railGap(g.p) < 330 ? Math.abs(Math.sin(T * 9 + k.x)) * 14 : bob(k.m, T * 12 + k.x) });
-  { const n = atHome(); if (n) add('me_' + n, HOUSE.x + 52, HOUSE.y + 84, 1.57, SIZE[n], SIZE[n]); }
+  if (g.scene === 'drive') sceneCounty(add); for (const k of g.kids) if (g.scene !== 'drive' || k.job !== 'follow') add('me_' + k.n, k.x, k.y, k.a, SIZE[k.n], SIZE[k.n], { zOffset: g.waved && g.train && railGap(g.p) < 330 ? Math.abs(Math.sin(T * 9 + k.x)) * 14 : bob(k.m, T * 12 + k.x) });
   add(g.w > 4 ? 'swingBare' : 'swingTree', SWING.x, SWING.y, 0, 3.1, 3.1); add('swingSeat', SWING.x + 34, SWING.y + 34 + (reduced ? 0 : Math.sin((g.time || 0) * 1.8) * 9), 0, 1.8, 2, { zOffset: 14 });
   if (g.built.little) { add('cottage', LITTLE.x, LITTLE.y, 0, 2.5, 2.4); add('nana', LITTLE.x + 40, LITTLE.y + 66, 1.4, 1.9, 1.9); add('papa', LITTLE.x - 42, LITTLE.y + 68, 1.8, 2, 2); }
   if (g.built.coop) add('coop', BARN.x + 98, BARN.y + 92, -0.3, 2.2, 2.2); if (g.hide) add('josie', g.hide.x, g.hide.y, 1, 1.3, 1.4, { zOffset: Math.max(0, Math.sin(T * 5)) * 4 }); else add('josie', JOSIE.x + Math.sin(T * 0.7) * 8, JOSIE.y, 1 + Math.sin(T * 0.7), 1.3, 1.4);
-  const p = g.p; add('me_' + g.who, p.x, p.y, p.a + (p.swing > 0 ? Math.sin(p.swing * 28) * 0.7 : 0), SIZE[g.who], SIZE[g.who], { zOffset: bob(p.moving, p.walk) });
-  if (g.barnOpen) { const bx = p.x + Math.cos(p.a) * (g.pov ? 62 : 34), by = p.y + Math.sin(p.a) * (g.pov ? 62 : 34); add(g.built.wagon ? 'wagon' : 'barrow', bx, by, p.a, 2, 1.8); L.slice(0, 14).forEach((k, i) => add(ITEM[k], bx, by, p.a, 1.4, 1.3, { zOffset: 9 + Math.floor(i / 2) * 5 + i % 2, noShadow: 1, d: 0.5 })); } else L.slice(0, 10).forEach((k, i) => add(ITEM[k], p.x, p.y, p.a + 1.57, 1.5, 1.3, { zOffset: 38 + i * 6, noShadow: 1, d: 0.5 }));
+  const p = g.p; if (g.scene !== 'drive') add('me_' + g.who, p.x, p.y, p.a + (p.swing > 0 ? Math.sin(p.swing * 28) * 0.7 : 0), SIZE[g.who], SIZE[g.who], { zOffset: bob(p.moving, p.walk) });
+  if (g.scene === 'drive'); else if (g.barnOpen) { const bx = p.x + Math.cos(p.a) * (g.pov ? 62 : 34), by = p.y + Math.sin(p.a) * (g.pov ? 62 : 34); add(g.built.wagon ? 'wagon' : 'barrow', bx, by, p.a, 2, 1.8); L.slice(0, 14).forEach((k, i) => add(ITEM[k], bx, by, p.a, 1.4, 1.3, { zOffset: 9 + Math.floor(i / 2) * 5 + i % 2, noShadow: 1, d: 0.5 })); } else L.slice(0, 10).forEach((k, i) => add(ITEM[k], p.x, p.y, p.a + 1.57, 1.5, 1.3, { zOffset: 38 + i * 6, noShadow: 1, d: 0.5 }));
   if (g.train) for (let i = 0; i < 7; i++) { const c = onRail(g.train.s - i * 188); add(i ? 'logcar' : 'loco', c.x, c.y, c.a, 3, 2.6, { wide: 100, noShadow: 1 }); }
 }
 function render() {
   if (closeup) return closeup.draw(ctx, innerWidth, innerHeight);
   if (povOn()) return renderPOV();
   if (state.scene === 'in') return renderInside();
-  const g = state, w = innerWidth, h = innerHeight, sk = reduced ? 0 : g.shake, cx = w / 2 + (Math.random() - 0.5) * sk, cy = h * 0.52 + (Math.random() - 0.5) * sk, zoom = g.zoom, A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), snow = g.w >= 9 ? 1 : g.w >= 7 ? 0.45 : 0;
+  const g = state, w = innerWidth, h = innerHeight, sk = reduced ? 0 : g.shake, cx = w / 2 + (Math.random() - 0.5) * sk, cy = h * 0.52 + (Math.random() - 0.5) * sk, zoom = g.zoom * (g.scene === 'drive' ? 0.62 : 1), A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), snow = g.w >= 9 ? 1 : g.w >= 7 ? 0.45 : 0;
   ctx.fillStyle = '#17331f'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
   paintGround(snow, Math.max(w, h) / zoom);
   const ring = (o, r, c) => { ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7); ctx.setLineDash([12, 10]); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); };
@@ -336,9 +336,11 @@ function render() {
   // weather, then the light going
   const wet = g.w >= 2 && g.w < 7 && g.w !== 5, sn = g.w >= 9; if ((wet || sn) && !reduced) { ctx.strokeStyle = 'rgba(200,220,230,.34)'; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.3; ctx.beginPath(); for (let i = 0; i < 80; i++) { const v = sn ? 60 + i % 30 : 620, y = (i * 97 + T * v) % (h + 40) - 20, x = (i * 173 - T * (g.w === 4 ? 500 : 40) + (sn ? Math.sin(T + i) * 20 : 0)) % w, X = x < 0 ? x + w : x; if (sn) ctx.fillRect(X, y, 3, 3); else { ctx.moveTo(X, y); ctx.lineTo(X - (g.w === 4 ? 14 : 3), y + 14); } } ctx.stroke(); }
   const left = g.dayLen - g.t, dk = g.mode === 'title' ? 0 : Math.max(0, Math.min(1, (20 - left) / 20)); if (g.report) ctx.fillStyle = 'rgba(14,18,46,.66)'; else ctx.fillStyle = `rgba(20,20,54,${0.6 * dk})`; ctx.fillRect(0, 0, w, h);
+  if (g.scene === 'drive') { for (const q of [HOME, ...PLACES]) { const e = worldToScreen(q.bx ?? HOUSE.x, q.by ?? HOUSE.y, cx, cy, co, si, zoom); if (e.sx > 30 && e.sx < w - 30 && e.sy > 60 && e.sy < h - 40) { ctx.font = '700 15px Inter, system-ui, sans-serif'; const W = ctx.measureText(q.n).width + 18, Y = e.sy - 118 * zoom; rr(ctx, e.sx - W / 2, Y - 14, W, 25, 8, '#ffd77aee'); ctx.textAlign = 'center'; ctx.fillStyle = '#22281f'; ctx.fillText(q.n, e.sx, Y + 3); } } gpsBanner(ctx, w, h); }
   if (dk > 0.15) { const q = worldToScreen(HOUSE.x, HOUSE.y + 30, cx, cy, co, si, zoom), gr = ctx.createRadialGradient(q.sx, q.sy - 20, 5, q.sx, q.sy - 20, 190 * zoom); gr.addColorStop(0, `rgba(255,196,92,${0.5 * dk})`); gr.addColorStop(1, 'rgba(255,196,92,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); }
 }
 function renderMap(m) {
+  if (state.scene === 'drive') return renderGPS(m);
   const g = state, s = 118, X = x => 63 + x * 0.046, Y = y => 53 + y * 0.046, way = (q, c, lw) => { m.beginPath(); q.forEach(([x, y], i) => i ? m.lineTo(X(x), Y(y)) : m.moveTo(X(x), Y(y))); m.strokeStyle = c; m.lineWidth = lw; m.stroke(); };
   m.clearRect(0, 0, s, s); way(CROSS, '#777a76', 4); way(ROAD, '#777a76', 4); way(RAIL, '#c9c4b8', 2); m.beginPath(); LAND.forEach(([x, y], i) => i ? m.lineTo(X(x), Y(y)) : m.moveTo(X(x), Y(y))); m.closePath(); m.fillStyle = '#3f6f42'; m.fill();
   const dot = (o, c, r) => { m.fillStyle = c; m.beginPath(); m.arc(X(o.x), Y(o.y), r, 0, 7); m.fill(); };
@@ -348,4 +350,6 @@ function renderMap(m) {
 
 function moveOldSave(o) { newGame(); const g = state; for (const k of ['w', 'dry', 'green', 'peace', 'roof', 'posts', 'poles', 'barnOpen', 'braced', 'hensIn', 'ruin', 'feasts', 'sundays', 'waves', 'angelus', 'suppers', 'smoke', 'baby', 'apples', 'report', 'q', 'over', 'mode']) if (k in o) g[k] = o[k]; g.shakes = 0; g.poles = 0; g.pantry = { potato: o.food || 0 }; g.fr.walt = Math.min(3, o.friends || 0); g.starter = g.fr.walt > 1; const n = (o.potatoes || []).length; g.plots.forEach((p, i) => { if (i >= n) p.crop = null; }); if (g.hensIn) g.hens = Array.from({ length: 6 }, (_, i) => ({ x: BARN.x - 60 + i * 24, y: BARN.y + 95, a: i, t: i * 0.4 })); }
 // Saves from the last version keep everything and gain the new parts
-function growSave(o) { newGame(); Object.assign(state, { pov: true, pitch: 0 }, o, { v: 6, scene: 'out', room: 'house', cook: null }); const g = state; g.shakes = (o.shakes || 0) * 3; g.poles = o.hensIn ? 0 : o.poles || 0; g.items = g.items.filter(i => i.k !== 'egg'); g.nest = o.hensIn ? 3 : 0; if (o.scene === 'in') { g.p.x = DOOR.x; g.p.y = DOOR.y + 24; } state.kids.forEach(k => { if (!LOOKS[k.n]) k.n = 'ben'; }); state.trees = state.trees.filter(t => dist(t.x, t.y, SWING.x, SWING.y) > 95 && dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95 && dist(t.x, t.y, GARAGE.x, GARAGE.y) > 95); dressAll(); }
+function growSave(o) { newGame(); Object.assign(state, { pov: true, pitch: 0 }, o, { v: 7, scene: 'out', room: 'house', cook: null }); const g = state; makeTeam(); g.shakes = (o.shakes || 0) * 3; g.poles = o.hensIn ? 0 : o.poles || 0; g.items = g.items.filter(i => i.k !== 'egg'); g.nest = o.hensIn ? 3 : 0; if (o.scene === 'in') { g.p.x = DOOR.x; g.p.y = DOOR.y + 24; } state.kids.forEach(k => { if (!LOOKS[k.n]) k.n = 'ben'; }); state.trees = state.trees.filter(t => dist(t.x, t.y, SWING.x, SWING.y) > 95 && dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95 && dist(t.x, t.y, GARAGE.x, GARAGE.y) > 95); dressAll(); }
+// The last version, before driving
+function addDriving(o) { newGame(); Object.assign(state, o, { v: 7 }); makeTeam(); dressCar(); dressAll(); setRoom(state.room); }

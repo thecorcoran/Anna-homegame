@@ -4,7 +4,7 @@ const ln = (c, pts, col, w = 2, shut) => { c.beginPath(); pts.forEach(([x, y], i
 const fillP = (c, pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); };
 const word = (c, t, x, y, size, col, align = 'center', font = '600') => { c.font = `${font} ${size}px Inter, system-ui, sans-serif`; c.textAlign = align; c.fillStyle = col; c.fillText(t, x, y); };
 
-const SHELF = ['potato', 'apple', 'squash', 'kale', 'mushroom', 'nut', 'egg', 'milk', 'jam', 'orange', 'flour', 'bean', 'ham'];
+const SHELF = ['potato', 'apple', 'squash', 'kale', 'mushroom', 'nut', 'egg', 'milk', 'jam', 'orange', 'flour', 'bean', 'ham', 'clam'];
 function picPantry(c, W, H) {
   const g = state; c.fillStyle = '#5b3a22'; c.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 43) { c.fillStyle = x % 86 ? '#66432a' : '#604027'; c.fillRect(x, 0, 41, H); }
   const glow = c.createRadialGradient(W / 2, -20, 10, W / 2, 40, 330); glow.addColorStop(0, 'rgba(255,214,140,.45)'); glow.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = glow; c.fillRect(0, 0, W, H);

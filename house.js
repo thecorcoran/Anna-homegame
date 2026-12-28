@@ -8,9 +8,9 @@ const BODY = { dad: ['#eebc94', '#5a3a22', { beard: 1 }], mom: ['#eebc94', '#6a3
 const SIZE = { dad: 2.1, mom: 2, rose: 1.82, ben: 1.8 }, WHO = { dad: ['Dad', 'He knows where the tools were kept.'], mom: ['Mom', 'She has had plans for this place for years.'], rose: ['Rose', 'The oldest girl. She names everything.'], ben: ['Ben', 'The oldest boy. He is here for the train.'] };
 const dress = n => { const l = state.looks[n], b = BODY[n]; Stacks['me_' + n] = makePerson(b[0], b[1], l.top, l.bottom, { ...b[2], skirt: l.skirt, style: l.style, hatColor: l.hatColor, baby: n === 'mom' && state.baby }); };
 const dressAll = () => Object.keys(LOOKS).forEach(dress);
-const atHome = () => ({ dad: 'mom', mom: 'ben', rose: 'mom', ben: 'mom' })[state.who];
+const atHome = () => (state.kids.find(k => k.job === 'stay') || {}).n;
 const toyFor = () => ({ rose: ['Ben', 'Josie', 'the baby'], ben: ['Rose', 'Josie', 'the baby'] })[state.who] || ['Rose', 'Ben', 'Josie'];
-function become(n) { const g = state; g.who = n; const two = { dad: ['rose', 'ben'], mom: ['dad', 'rose'], rose: ['dad', 'ben'], ben: ['dad', 'rose'] }[n]; g.kids.forEach((k, i) => { k.n = two[i]; }); }
+function become(n) { state.who = n; makeTeam(); }
 function portrait(n, W = 84, H = 104) { const c = makeCanvas(W, H), x = c.getContext('2d'), old = ctx; ctx = x; drawStackObject(Stacks['me_' + n], W / 2, H - 24, 1.25, 4.1, 4.1, 1); ctx = old; return c.toDataURL(); }
 function chooseWho(done) { open(() => ({ t: 'Who will you be?', b: 'You can change your mind later at the wardrobe in the house.', faces: Object.keys(WHO).map(n => ({ n, label: WHO[n][0], text: WHO[n][1], fn: () => { become(n); done(); } })), c: [] })); }
 
@@ -65,7 +65,7 @@ let ROOM = ROOMS.house, F = ROOM.F;
 const setRoom = r => { state.room = r; ROOM = ROOMS[r]; F = ROOM.F; };
 function goIn(r = 'house') { const g = state; setRoom(r); g.scene = 'in'; Object.assign(g.p, { x: 0, y: ROOM.h - 42, vx: 0, vy: 0, a: -1.57 }); g.camX = 0; g.camY = 70; g.targetCameraAngle = g.cameraAngle = 0.18; if (g.pov) facePOV(-1.57); AudioFX.playChop(false); if (r === 'house' && g.load.some(k => EDIBLE[k])) { g.load = g.load.filter(k => !(EDIBLE[k] && (stock(k, 1), true))); AudioFX.playPickup(); } if (r === 'shed') deliver0(); const seen = g.beenIn ||= {}; if (!seen[r]) { seen[r] = 1; toast(GREET[r] || 'Start at the pantry shelf to make supper. The larder is on the left. The wardrobe and Grandpa’s plans are on the right.'); } }
 const deliver0 = () => { const g = state, to = { dry: 'dry', green: 'green', cedar: 'bolts', pole: 'poles' }; g.load = g.load.filter(k => to[k] ? (g[to[k]]++, false) : true); };
-function goOut() { const g = state, d = ROOM.at(); g.scene = 'out'; Object.assign(g.p, { x: d.x, y: d.y + 24, vx: 0, vy: 0, a: 1.57 }); setRoom('house'); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
+function goOut() { const g = state, d = ROOM.at(); g.scene = 'out'; Object.assign(g.p, { x: d.x, y: d.y + 24, vx: 0, vy: 0, a: 1.57 }); setRoom('house'); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { if (k.job !== 'follow') return; k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
 const by = (k, r = 74) => dist(state.p.x, state.p.y, F[k][0], F[k][1]) < r;
 const STAGE = { chop: 'counter', cook: 'stove', serve: 'table' };
 function insideContext() {

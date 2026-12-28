@@ -10,11 +10,15 @@ Walk with the on-screen stick, arrow keys or WASD. One button (or Space) does wh
 
 Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look through the plans for things to build. Click the big maple to ride the swing.
 
+Pick your car in the garage and drive anywhere: church, the store, the cousins, the library, the bakery, the log pier or the lookout. The little map turns into a GPS. Mom and Dad can use "Tell everybody" to give each person a job; Rose and Ben can't, and Dad does the driving for them.
+
 ## Files
 
 - `game.js`: the rules, the map, recipes, neighbors, events and drawing. The numbers to tune are near the top.
 - `house.js`: who you can be, the clothes, the plans and the room inside.
 - `places.js`: the barn, woodshed and garage insides, splitting cedar, the larder, the store, and trading. Prices and trades are near the middle.
+- `drive.js`: the county, its roads and places, the cars, driving and the GPS. The county is made up.
+- `family.js`: who is in the family and the jobs they can be given.
 - `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
 - `pictures.js`: the pictures in the pop-up windows: pantry, plans, crucifix and workbench.
 - `pov.js`: the walking view. It turns the same blocks into 3D with plain WebGL.
