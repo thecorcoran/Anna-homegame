@@ -7,7 +7,7 @@ const DRAIN = [1, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5];  // the long dark
 // The place, traced from a sketch. Points are in sketch pixels; at() turns them into game units.
 const at = q => q.map(([x, y]) => [(x - 400) * 2.6, (y - 900) * 2.6]);
 const LAND = at([[315, 495], [345, 540], [392, 615], [428, 710], [460, 825], [488, 905], [530, 1035], [553, 1103], [585, 1121], [587, 1210], [600, 1292], [430, 1303], [228, 1323], [210, 1200], [203, 980], [220, 840], [262, 710], [288, 620]]);
-const RAIL = at([[-420, -700], [170, 60], [332, 376], [400, 520], [470, 660], [540, 830], [600, 1040], [675, 1270], [730, 1490], [900, 2300]]);
+const RAIL = at([[-1420, -2542], [-420, -700], [170, 60], [332, 376], [400, 520], [470, 660], [540, 830], [600, 1040], [675, 1270], [730, 1490], [900, 2300], [1290, 4300], [1500, 5500]]);
 const ROAD = at([[290, -300], [232, 340], [212, 520], [178, 700], [162, 900], [140, 1100], [118, 1300], [60, 2100]]), CROSS = at([[-700, -330], [170, 235], [370, 394], [1300, 1000]]);
 const HOUSE = { x: -265, y: 510, r: 58 }, SHED = { x: -90, y: 330, r: 40 }, BARN = { x: 215, y: 610, r: 60 }, GARDEN = { x: -40, y: 760 }, APPLE = { x: -300, y: 760, r: 14 }, GATE = { x: -440, y: 690 };
 const nearOn = (path, x, y, closed) => { let b = { d: 1e9 }, run = 0; for (let i = 0; i < path.length - (closed ? 0 : 1); i++) { const [ax, ay] = path[i], [bx, by] = path[(i + 1) % path.length], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (L * L))), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py); if (d < b.d) b = { d, x: px, y: py, s: run + t * L, nx: -dy / L, ny: dx / L }; run += L; } return b; };
@@ -276,7 +276,7 @@ function paintGround(snow, vs) {
   const poly = (...q) => { ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
   const tri = () => poly(...LAND), line = (q, c, lw, dash) => { ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.setLineDash(dash || []); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]); };
   // the neighbors' ground, the road, the railroad
-  ctx.fillStyle = snow ? '#8fa596' : '#3a6b3c'; ctx.fillRect(-7000, -7000, 14000, 14000); paintCounty(snow, line, poly);
+  ctx.fillStyle = snow ? '#8fa596' : '#3a6b3c'; ctx.fillRect(-16000, -16000, 32000, 32000); paintCounty(snow, line, poly);
   tri(); ctx.fillStyle = '#35613c'; ctx.fill(); ctx.save(); tri(); ctx.clip();
   poly([-700, 190], [-330, 150], [-80, 210], [140, 170], [330, 250], [390, 480], [470, 700], [470, 1200], [-700, 1200]); ctx.fillStyle = '#7d9a45'; ctx.fill();
   for (let x = -540; x < 540; x += 90) for (let y = -1080; y < 1130; y += 90) if (((x + y) / 90) % 2 === 0 && Math.abs(x - g.camX) < vs && Math.abs(y - g.camY) < vs) { ctx.fillStyle = y < 170 ? 'rgba(20,50,28,.28)' : 'rgba(170,185,80,.22)'; ctx.fillRect(x, y, 90, 90); }
