@@ -16,12 +16,12 @@ function gather(o) { const [k, n] = TAKE[o.crop]; o.crop = null; stock(k, n); Au
 
 // ---------- people grow ----------
 const NAMES = ['Lucy', 'Joseph', 'Agnes', 'Thomas', 'Clare', 'Peter', 'Cecilia', 'Martin', 'Rita'];
-const ageOf = b => (state.year - b.born) * 24 + state.w - 8, inArms = () => (state.littles || []).some(b => ageOf(b) < 17), josieSize = () => Math.min(1.75, 1.3 + 0.12 * ((state.year || 1) - 1));
-function applyAges() { const y = state.year - 1; SIZE.rose = Math.min(2, 1.82 + 0.05 * y); SIZE.ben = Math.min(2.12, 1.8 + 0.08 * y); dressAll(); }
-function ensure() { const g = state; g.year ||= 1; g.done ||= {}; g.littles ||= g.baby ? [{ n: g.baby, born: 1 }] : []; g.grown ||= 0; if (!SOWN[g.seed]) g.seed = 'kale'; applyAges(); }
-const LITTLES = [['#f2c6a0', '#caa04c', '#7fae8a'], ['#f2c6a0', '#8a4a22', '#c98ab0'], ['#eebc94', '#5a3a22', '#7a9fc8'], ['#f2c6a0', '#caa04c', '#d9a24a']];
-LITTLES.forEach((q, i) => { Stacks['little' + i] = makePerson(q[0], q[1], q[2], q[2], { skirt: 1 }); });
-function addLittles(add, x, y) { const T = state.time || 0; state.littles.forEach((b, i) => { const a = ageOf(b); if (a >= 17) add('little' + i % 4, x + 26 + i * 24 + Math.sin(T * 0.9 + i * 2) * 10, y + 22 + Math.cos(T * 0.6 + i) * 8, Math.sin(T * 0.8 + i) * 2, Math.min(1.6, 0.85 + a * 0.012), Math.min(1.65, 0.9 + a * 0.012)); }); }
+const ageOf = b => (state.year - b.born) * 24 + state.w - 8, inArms = () => (state.littles || []).filter(b => ageOf(b) < 17).length, josieSize = () => Math.min(1.75, 1.3 + 0.12 * ((state.year || 1) - 1));
+function applyAges() { const y = state.year - 1; SIZE.rose = Math.min(2, 1.82 + 0.05 * y); SIZE.ben = Math.min(2.12, 1.8 + 0.08 * y); fitFamily(); dressAll(); }
+function ensure() { const g = state; g.year ||= 1; g.done ||= {}; g.littles ||= g.baby ? [{ n: g.baby, born: 1 }] : []; g.grown ||= 0; if (!SOWN[g.seed]) g.seed = 'kale'; if (!g.built.little) { g.built.little = 1; g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); } fitFlowers(); applyDecor(); applyAges(); makeTeam(); }
+// The ones too small to have a job play near the house
+function addLittles(add, x, y, inn) { const g = state, T = g.time || 0; let i = 0; for (const b of g.littles) { const k = 'c' + b.id, w = g.kids.find(q => q.n === k); if (ageOf(b) < 17 || w && !(inn && w.job === 'stay')) continue; const s = SIZE[k] || 1, r = 26 + (i % 3) * 22, q = i * 1.9; add('me_' + k, x + (inn ? Math.cos(q) * r * 0.9 : 26 + (i % 4) * 26) + Math.sin(T * 0.9 + i * 2) * 10, y + (inn ? Math.sin(q) * r * 0.6 : 24 + Math.floor(i / 4) * 28) + Math.cos(T * 0.6 + i) * 8, Math.sin(T * 0.8 + i) * 2, s, s, { zOffset: ageOf(b) < 120 ? 0 : Math.max(0, Math.sin(T * 2.2 + i * 3)) * 5 }); i++; } }
+const josieHere = () => { const k = state.kids.find(k => k.n === 'josie'); return !k || k.job === 'stay'; }, josieHelps = () => state.kids.some(k => k.n === 'josie');
 
 // ---------- trees grow ----------
 const SPOTS = () => [HOUSE, SHED, BARN, GARDEN, APPLE, GATE, SWING, LITTLE, GARAGE, ORCHARD, HIVES];
@@ -44,7 +44,7 @@ function comeBack() { const g = state; g.over = ''; g.report = null; g.peace = 5
 Object.assign(WHEN, { 0: 'michael', 12: 'thaw', 13: 'joseph', 14: 'kid', 15: 'easter', 17: 'isidore', 19: 'john', 20: 'anne', 21: 'berries', 23: 'cross' });
 Object.assign(CARDS, {
   firstTree: () => ({ t: 'A tree you planted', b: 'You went to look at the seedling and had to look up. It is a real fir now, with a bird in it.', c: [['Tell everybody. +1 peace', '', () => peace(1)]] }),
-  michael: g => g.year < 2 ? null : { t: `Michaelmas, year ${g.year}`, b: `The same keys, and now they are worn on your side too. Rose and Ben are taller, and Josie wants a job.${g.littles.length ? ` ${g.littles.map(b => b.n).join(' and ')} can say “tractor.”` : ''}\n\nEverything you built is still here. New grey firs are standing in the woods, and there are toys to carve again.` + (g.year % 2 && g.littles.length < 4 ? '\n\nMOM is expecting another baby after Christmas.' : ''), c: [['Start another year']] },
+  michael: g => g.year < 2 ? null : { t: `Michaelmas, year ${g.year}`, b: `The same keys, and now they are worn on your side too. Rose and Ben are taller, and Josie wants a job.${g.littles.length ? ` ${nameOf('c' + g.littles[g.littles.length - 1].id)} can say “tractor.”` : ''}\n\nEverything you built is still here. New grey firs are standing in the woods, and there are toys to carve again.` + (g.littles.length < 12 ? '\n\nWill there be a new baby after Christmas?' : ''), c: g.littles.length < 12 ? [['Yes! Get the cradle down', '', () => { g.expecting = 1; }], ['Not this year']] : [['Start another year']] },
   thaw: g => ({ t: 'The thaw', b: 'Mud, and one frog. The storms brought down branches, and a few more firs have gone grey.' + (g.ruin ? '\n\nThere is a drawing for a new barn in Grandpa’s desk.' : '') + '\n\nIn a week the garden wakes up. Potatoes go in first, then squash.', c: [['Find your boots']] }),
   joseph: g => ({ t: 'St. Joseph’s table', b: 'Bread, beans and oranges on a white cloth, and the door left open.', c: [...dish(g, 3), ['Set the table. 3 food, +2 peace', food() < 3 ? 'needs 3 food' : '', () => feast(g, 3, 2)], ['Just say the prayers']] }),
   kid: g => g.goat && !g.kidGoat ? { t: 'In the barn, at breakfast', b: 'Dorcas has a kid. It stood up, fell down, and stood up again while you watched.', c: [['Bring Josie. +1 peace', '', () => { g.kidGoat = g.year; peace(1); }]] } : null,
@@ -54,7 +54,7 @@ Object.assign(CARDS, {
   anne: g => ({ t: 'Grandparents’ day', b: g.built.little ? 'Nana and Papa pretend to be surprised by the cake.' : 'You call Nana and Papa. Papa asks about the barn first, and then about you.', c: [['Happy feast day. +1 peace', '', () => peace(g.built.little ? 2 : 1)]] }),
   berries: () => ({ t: 'Blackberries', b: 'All along the tracks, warm from the sun. Nobody’s shirt will ever be the same.', c: [['Make jam. +4 jam', '', () => stock('jam', 4)]] }),
   cross: g => ({ t: 'The light is turning', b: `A year ago nobody here knew how to stack wood. There are ${g.dry} dry pieces in the shed. Michaelmas is next, and the stove will be hungry again by All Souls.`, c: [['Get the wood in']] }) });
-{ const baby0 = CARDS.baby; CARDS.baby = g => { if (g.year % 2 === 0 || g.littles.length >= 4 || g.littles.some(b => b.born === g.year)) return null; const c = baby0(g), free = NAMES.filter(n => !g.littles.some(b => b.n === n)).slice(0, 3); return { ...c, c: free.map(n => [n, '', () => { g.baby = n; g.littles.push({ n, born: g.year }); g.newborn = g.year; peace(2); dressAll(); if (friends()) g.meals.push({ n: 'Marge’s casserole', q: 1 }); }]) }; }; }
+CARDS.baby = g => g.newborn === g.year || g.year > 1 && !g.expecting || g.littles.length >= 13 ? null : { t: 'The baby', b: 'Before dawn, a little early, and loud.' + (friends() ? ' The neighbors have left supper on the porch.' : '') + '\n\nThe midwife holds up the bundle. Who is it?', c: [['A girl!', '', () => newBaby(['g'])], ['A boy!', '', () => newBaby(['b'])], ['Twins! A girl and a boy', '', () => newBaby(['g', 'b'])]] };
 
 // ---------- more to build ----------
 PLANS.push({ id: 'orchard', n: 'An orchard', stakes: 4, d: 'Four little apple trees behind the barn. More apples every fall, and more each year they grow.', done: 'Four sticks in the ground. Papa says you plant pears for your heirs, and apples if you are in a hurry.' },
@@ -75,7 +75,7 @@ function addYears(add) {
 const LONG = g => [['A whole year on the farm', g.year > 1], ['A seedling grown into a tree', g.grown > 0], ['Potatoes you planted yourself', !!g.newPotato], ['Garlic pulled in summer', !!g.ownGarlic], ['A bonfire on St. John’s Eve', !!g.bonfires], ['An orchard, hives and a shrine', !!(g.built.orchard && g.built.hives && g.built.shrine)], ['A kid in the barn', !!g.kidGoat], ['Ten seedlings planted', g.seedlings.length + g.grown >= 10], ['Three winters', g.year > 3 || g.year === 3 && g.w > 11]];
 function marks() { const g = state, D = g.done ||= {}; return [...marks0(), ...(g.year > 1 || g.w > 11 ? LONG(g) : [])].map(([t, v]) => { if (v) D[t] = 1; return [t, !!D[t]]; }); }
 function famBook() {
-  const g = state, m = marks(), n = m.filter(x => x[1]).length, y = g.year, kids = [`Rose is ${11 + y}`, `Ben is ${9 + y}`, `Josie is ${3 + y}`, ...g.littles.map(b => { const a = Math.floor(ageOf(b) / 24); return a < 1 ? `${b.n} is the baby` : `${b.n} is ${a}`; })];
+  const g = state, m = marks(), n = m.filter(x => x[1]).length, y = g.year, kids = childKeys().map(k => { const a = Math.floor(yearsOf(k)); return a < 1 ? `${nameOf(k)} is the baby` : `${nameOf(k)} is ${a}`; });
   open(() => ({ t: 'The pencil marks', b: `Year ${y}, ${WEEKS[g.w][0]}. ${kids.join(', ')}.\nTrees grown from seedlings: ${g.grown}. Seedlings coming up: ${g.seedlings.length}.\n\n${n} of ${m.length} marks on the wall:\n${m.map(x => `${x[1] ? '✓' : '·'} ${x[0]}`).join('\n')}`, c: [['Close the book', '', close]] }));
 }
 // Spring and summer colors, made from the fall trees

@@ -9,7 +9,7 @@ const parkAt = q => { const s = sideOf(q); return { x: q.x - s.nx * 97 - s.ny * 
 let troop = [];
 const crew = () => state.kids.filter(k => k.job === 'follow');
 function gatherCrew() { const p = state.p; troop = crew().map((k, i) => ({ n: k.n, x: p.x - Math.cos(p.a) * (44 + i * 24) - Math.sin(p.a) * (i % 2 ? 18 : -18), y: p.y - Math.sin(p.a) * (44 + i * 24) + Math.cos(p.a) * (i % 2 ? 18 : -18), a: p.a, m: 0 })); }
-function moveCrew(dt, keep) { const p = state.p; if (troop.length !== crew().length) gatherCrew(); troop.forEach((k, i) => { const o = i ? troop[i - 1] : p, d = dist(k.x, k.y, o.x, o.y), want = i ? 40 : 58; k.a = Math.atan2(o.y - k.y, o.x - k.x); k.m = d > want + 6; if (k.m) { const v = Math.min(210, (d - want) * 4); k.x += Math.cos(k.a) * v * dt; k.y += Math.sin(k.a) * v * dt; } keep(k); }); }
+function moveCrew(dt, keep) { const p = state.p; if (troop.length !== crew().length) gatherCrew(); troop.forEach((k, i) => { const o = i ? troop[i - 1] : p, d = dist(k.x, k.y, o.x, o.y), want = i ? 30 : 58; k.a = Math.atan2(o.y - k.y, o.x - k.x); k.m = d > want + 6; if (k.m) { const v = Math.min(210, (d - want) * 4); k.x += Math.cos(k.a) * v * dt; k.y += Math.sin(k.a) * v * dt; } keep(k); }); }
 const drawCrew = add => troop.forEach((k, i) => add('me_' + k.n, k.x, k.y, k.a, SIZE[k.n], SIZE[k.n], { zOffset: k.m ? Math.abs(Math.sin((state.time || 0) * 12 + i)) * 4 : 0 }));
 function getOut(q) {
   const g = state, p = g.p, s = sideOf(q); g.foot = { id: q.id, ...parkAt(q), back: { x: p.x, y: p.y, a: p.a } }; g.spd = 0; (g.seenPlaces ||= {})[q.id] = 1; try { speechSynthesis.cancel(); } catch (e) {}
@@ -75,7 +75,7 @@ function picMass(c, W, H, t = 0) {
 function startMass() { const g = state; mass = { i: 0, ok: 0, pose: 'sit', said: 'Everyone is finding a place.' }; g.went ||= {}; g.went.mass = g.w; g.t = Math.min(g.dayLen - 1, g.t + 9); bells(); massStep(); }
 const PSALM = [392, 440, 494, 440, 523, 494, 440, 392];
 function massStep() {
-  const who = state.who === 'rose' ? 'Ben' : 'Rose', go = pose => () => { const r = RITE[mass.i], right = pose === r[0]; mass.pose = r[0]; mass.ok += right; mass.said = (right ? '' : `${who} tugs your sleeve. `) + r[2]; mass.i++; if (r[0] === 'kneel') tone([[1318], [1568, 0.12], [1318, 0.5], [1568, 0.62]], 0.7, 'sine', 0.05); else if (r[0] === 'stand') tone(PSALM.map((f, i) => [f, i * 0.3]), 0.5, 'triangle', 0.045); mass.i < RITE.length ? panelN++ : massDone(); };
+  const who = 'Rose', go = pose => () => { const r = RITE[mass.i], right = pose === r[0]; mass.pose = r[0]; mass.ok += right; mass.said = (right ? '' : `${who} tugs your sleeve. `) + r[2]; mass.i++; if (r[0] === 'kneel') tone([[1318], [1568, 0.12], [1318, 0.5], [1568, 0.62]], 0.7, 'sine', 0.05); else if (r[0] === 'stand') tone(PSALM.map((f, i) => [f, i * 0.3]), 0.5, 'triangle', 0.045); mass.i < RITE.length ? panelN++ : massDone(); };
   open(() => ({ t: 'Mass', pic: picMass, picH: 264, b: `${mass.said}\n\n${RITE[mass.i][1]} What do you do?`, c: [['Stand', '', go('stand')], ['Sit', '', go('sit')], ['Kneel', '', go('kneel')]] }));
 }
 function massDone() { const n = mass.ok; peace(n >= 5 ? 3 : 2); state.massN = (state.massN || 0) + 1; mass.pose = 'stand'; mass.i = 5; open(() => ({ t: 'Go in peace', pic: picMass, picH: 264, b: n >= 5 ? 'You knew when to stand, sit and kneel. Father Paul shakes everybody’s hand at the door, and Josie’s twice.\n+3 peace' : 'You watched the people in front, which is how everyone learns. Father Paul shakes your hand at the door.\n+2 peace', c: [['Amen', '', close]] })); }

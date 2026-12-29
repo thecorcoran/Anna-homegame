@@ -6,7 +6,7 @@ function makePerson(skin, hair, top, bottom, o = {}) {
     c.translate(1, 1); const l = 0.8 + z / 17 * 0.35, hc = o.hatColor || o.hat;
     if (z < 2) { px(c, 7, 4, '#3a2618', 4, 3); px(c, 7, 9, '#3a2618', 4, 3); }
     else if (z < 7) { if (o.skirt) C(c, 8, 8, 4.4 - z * 0.25, H(bottom, l)); else { px(c, 6, 4, H(bottom, l), 4, 3); px(c, 6, 9, H(bottom, l), 4, 3); } }
-    else if (z < 12) { px(c, 6, 4, H(top, l), 5, 8); if (z > 8) { px(c, 6, 2, H(top, l), 4, 2); px(c, 6, 12, H(top, l), 4, 2); } if (z === 7) px(c, 5, 4, o.skirt ? H(bottom, l) : '#3a2618', 6, 8); if (o.long && z > 8) px(c, 4, 5, H(hair, l), 2, 6); if (o.baby && z > 8) C(c, 11, 8, 2, '#f6ead0'); }
+    else if (z < 12) { px(c, 6, 4, H(top, l), 5, 8); if (z > 8) { px(c, 6, 2, H(top, l), 4, 2); px(c, 6, 12, H(top, l), 4, 2); } if (z === 7) px(c, 5, 4, o.skirt ? H(bottom, l) : '#3a2618', 6, 8); if (o.long && z > 8) px(c, 4, 5, H(hair, l), 2, 6); if (o.baby && z > 8) { C(c, 11, o.baby > 1 ? 6 : 8, 2, '#f6ead0'); if (o.baby > 1) C(c, 11, 10, 2, '#dfe8f0'); } }
     else if (z < 15) { C(c, 8, 8, 3.1, H(skin, l)); C(c, 6.6, 8, o.long ? 3.3 : 2.9, H(hair, l)); if (o.beard && z === 12) px(c, 9, 6, H(hair, l), 3, 5); if (z === 13) { px(c, 10, 6, '#1b1410'); px(c, 10, 9, '#1b1410'); } if (o.style === 'kerchief' && z > 12) C(c, 6.4, 8, 3.4, H(hc, l)); }
     else if (!hc || o.style === 'none') { if (z < 17) C(c, 7.5, 8, z === 15 ? 3.1 : 2.2, H(hair, l)); }
     else if (o.style === 'straw') { if (z === 15) C(c, 8, 8, 5.6, H(hc, l)); else C(c, 8, 8, z === 16 ? 3 : 2.5, H(z === 16 ? '#6a4a2a' : hc, l)); }
@@ -15,6 +15,7 @@ function makePerson(skin, hair, top, bottom, o = {}) {
     else if (z < 17) { C(c, 7.5, 8, z === 15 ? 3.3 : 2.4, H(hc, l)); if (z === 15) px(c, 10, 6, H(hc, l), 3, 5); }
   });
 }
+let houseOf = null;
 function initHomeStacks() {
   const B = buildSpriteStack, C = drawCirclePixels, H = shadeHex;
   const person = makePerson;
@@ -121,12 +122,15 @@ function initHomeStacks() {
   Stacks.mail = B(10, 8, 9, (c, z) => { if (z < 6) px(c, 4, 3, '#8a6a4a', 2, 2); else px(c, 2, 2, z === 8 ? '#c8c8c0' : '#aab0b0', 6, 4); if (z > 5) px(c, 3, 1, '#c8451f', 1, 1); });
 
   // The house: cream clapboard, gable roof, brick chimney; a tarp until the cedar shakes go on
-  const house = (roof, wall = '#efe2c4', shingle = ['#a5673a', '#8f5530'], door = '#a8381f') => B(40, 32, 26, (c, z) => {
+  Stacks.paintcan = B(12, 8, 7, (c, z) => { C(c, 4, 4, 3.3, z === 6 ? '#f1e4c8' : H('#b9c0c2', 0.85 + z * 0.04)); if (z < 2) px(c, 7, 3, z ? '#a5713f' : '#c8453a', 5, 2); });
+  Stacks.paintbox = B(16, 10, 12, (c, z) => { const l = 0.85 + z * 0.02; if (z < 7) px(c, 0, 0, H(z === 6 ? '#a5713f' : '#8a5f38', l), 16, 10); else for (const [x, k] of [[1, '#c8453a'], [6, '#e8b44a'], [11, '#6f98b0']]) if (z < 10) px(c, x, 2, H(k, l), 4, 6); else if (x === 6) px(c, 7, 4, z < 12 ? '#a5713f' : '#fff', 1, 2); });
+  const house = houseOf = (roof, wall = '#efe2c4', shingle = ['#a5673a', '#8f5530'], door = '#a8381f', D = 0) => B(40, 32, 26, (c, z) => {
     const l = 0.82 + z / 26 * 0.26;
     if (z < 13) {
       px(c, 3, 4, H(wall, z % 2 ? l : l * 0.93), 34, 24); px(c, 5, 6, '#4a3626', 30, 20);
       if (z < 9) px(c, 17, 27, door, 5, 1);
-      if (z > 4 && z < 10) { px(c, 8, 27, '#ffd46a', 5, 1); px(c, 27, 27, '#ffd46a', 5, 1); px(c, 3, 13, '#ffd46a', 1, 6); px(c, 36, 13, '#ffd46a', 1, 6); px(c, 14, 4, '#ffd46a', 5, 1); }
+      if (z > 4 && z < 10) { px(c, 8, 27, '#ffd46a', 5, 1); px(c, 27, 27, '#ffd46a', 5, 1); px(c, 3, 13, '#ffd46a', 1, 6); px(c, 36, 13, '#ffd46a', 1, 6); px(c, 14, 4, '#ffd46a', 5, 1); if (D.shut) for (const x of [7, 13, 26, 32]) px(c, x, 27, D.shut, 1, 1); }
+      if (D) { px(c, 3, 27, H(D.trim, l), 1, 1); px(c, 36, 27, H(D.trim, l), 1, 1); if (z === 4 || z === 10) { px(c, 8, 27, D.trim, 5, 1); px(c, 27, 27, D.trim, 5, 1); } if (z === 9) px(c, 16, 27, D.trim, 7, 1); if (z < 9) { px(c, 16, 27, D.trim, 1, 1); px(c, 22, 27, D.trim, 1, 1); } }
     } else {
       const k = Math.floor((z - 13) * 1.25), h = Math.max(2, 28 - k * 2);
       if (z < 25) { px(c, 1, 2 + k, H(roof ? shingle[z % 2] : '#59636a', l), 38, h); if (!roof && z < 21) px(c, 9, 2 + k, H('#2f6fa8', l), 10, 2); }

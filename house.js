@@ -4,33 +4,36 @@ const LOOKS = {
   mom: { top: '#5b7fae', bottom: '#33456b', skirt: true, style: 'none', hatColor: '#c8553f' },
   rose: { top: '#c8455a', bottom: '#3f5a86', skirt: true, style: 'none', hatColor: '#e0b04a' },
   ben: { top: '#3f8a5c', bottom: '#5a4a3a', skirt: false, style: 'cap', hatColor: '#e0a83a' } };
-const BODY = { dad: ['#eebc94', '#5a3a22', { beard: 1 }], mom: ['#eebc94', '#6a3f24', { long: 1 }], rose: ['#f2c6a0', '#8a4a22', { long: 1 }], ben: ['#f2c6a0', '#caa04c', {}] };
+const BODY = { dad: ['#eebc94', '#5a3a22', { beard: 1 }], mom: ['#eebc94', '#6a3f24', { long: 1 }], rose: ['#f2c6a0', '#8a4a22', { long: 1 }], ben: ['#f2c6a0', '#caa04c', {}], josie: ['#f2c6a0', '#caa04c', {}] };
 const SIZE = { dad: 2.1, mom: 2, rose: 1.82, ben: 1.8 }, WHO = { dad: ['Dad', 'He knows where the tools were kept.'], mom: ['Mom', 'She has had plans for this place for years.'], rose: ['Rose', 'The oldest girl. She names everything.'], ben: ['Ben', 'The oldest boy. He is here for the train.'] };
-const dress = n => { const l = state.looks[n], b = BODY[n]; Stacks['me_' + n] = makePerson(b[0], b[1], l.top, l.bottom, { ...b[2], skirt: l.skirt, style: l.style, hatColor: l.hatColor, baby: n === 'mom' && inArms() }); };
-const dressAll = () => Object.keys(LOOKS).forEach(dress);
+const dress = n => { const l = state.looks[n], b = BODY[n]; if (!b) return; Stacks['me_' + n] = makePerson(b[0], b[1], l.top, l.bottom, { ...b[2], skirt: l.skirt, style: l.style, hatColor: l.hatColor, baby: n === 'mom' ? inArms() : 0 }); if (n === 'josie') Stacks.josie = Stacks.me_josie; };
+const dressAll = () => Object.keys(state.looks).forEach(dress);
 const atHome = () => (state.kids.find(k => k.job === 'stay') || {}).n;
 const toyFor = () => ({ rose: ['Ben', 'Josie', 'the baby'], ben: ['Rose', 'Josie', 'the baby'] })[state.who] || ['Rose', 'Ben', 'Josie'];
-function become(n) { state.who = n; makeTeam(); }
+function become(n) { const g = state, k = (g.kids || []).find(k => k.n === n), was = g.who; g.who = n; if (k) { k.n = was; if (!canDo(was, k.job)) setJob(k, 'stay'); } makeTeam(); }
 function portrait(n, W = 84, H = 104) { const c = makeCanvas(W, H), x = c.getContext('2d'), old = ctx; ctx = x; drawStackObject(Stacks['me_' + n], W / 2, H - 24, 1.25, 4.1, 4.1, 1); ctx = old; return c.toDataURL(); }
-function chooseWho(done) { open(() => ({ t: 'Who will you be?', b: 'You can change your mind later at the wardrobe in the house.', faces: Object.keys(WHO).map(n => ({ n, label: WHO[n][0], text: WHO[n][1], fn: () => { become(n); done(); } })), c: [] })); }
+function chooseWho(done) { open(() => ({ t: 'Who will you be?', b: 'You can change your mind later at the wardrobe in the house.', faces: Object.keys(WHO).map(n => ({ n, label: nameOf(n), text: WHO[n][1], fn: () => { become(n); done(); } })), c: [] })); }
 
-const TOPS = ['#a8763a', '#c8455a', '#3f8a5c', '#5b7fae', '#7a5fb0', '#e0b04a', '#f1ead8', '#3a3f48'], BOTTOMS = ['#34507a', '#5a4a3a', '#33456b', '#7a4058', '#4f6a48', '#2f3238'], HATS = ['#7c2f26', '#e0a83a', '#4a6a8a', '#c8553f', '#5a7a4a', '#e6d3a0'];
+const TOPS = ['#a8763a', '#c8455a', '#e88aa8', '#e0703a', '#7fc0c8', '#9fc47a', '#3f8a5c', '#5b7fae', '#7a5fb0', '#e0b04a', '#f1ead8', '#3a3f48'], BOTTOMS = ['#34507a', '#5a4a3a', '#33456b', '#7a4058', '#4f6a48', '#2f3238', '#c8455a', '#8a7fc0', '#a8834f'], HATS = ['#7c2f26', '#e0a83a', '#4a6a8a', '#c8553f', '#5a7a4a', '#e6d3a0'];
+let wearer = '';
 function wardrobe() {
-  const g = state, n = g.who, l = g.looks[n], set = o => () => { Object.assign(l, o); dress(n); panelN++; };
-  open(() => ({ t: 'The wardrobe', b: '', preview: true, rows: [
-    { label: n === 'mom' || n === 'rose' ? 'Blouse' : 'Shirt', opts: TOPS.map(c => ({ color: c, on: l.top === c, fn: set({ top: c }) })) },
-    { label: 'Wear', opts: [{ text: 'Trousers', on: !l.skirt, fn: set({ skirt: false }) }, ...(n === 'mom' || n === 'rose' ? [{ text: 'Skirt', on: l.skirt, fn: set({ skirt: true }) }] : [])] },
-    { label: 'Color', opts: BOTTOMS.map(c => ({ color: c, on: l.bottom === c, fn: set({ bottom: c }) })) },
-    { label: 'Hat', opts: [['none', 'None'], ['cap', 'Cap'], ['knit', 'Knit hat'], ['straw', 'Straw hat'], ...(n === 'mom' || n === 'rose' ? [['kerchief', 'Kerchief']] : [])].map(([k, t]) => ({ text: t, on: l.style === k, fn: set({ style: k }) })) },
-    ...(l.style === 'none' ? [] : [{ label: 'Hat color', opts: HATS.map(c => ({ color: c, on: l.hatColor === c, fn: set({ hatColor: c }) })) }])],
-    c: [['Wear this', '', close], ['Sunday best', '', set(n === 'mom' || n === 'rose' ? { top: '#f1ead8', bottom: '#33456b', skirt: true, style: 'kerchief', hatColor: '#4a6a8a' } : { top: '#f1ead8', bottom: '#2f3238', skirt: false, style: 'none' })], ['Be someone else', '', () => chooseWho(close)]] }));
+  const g = state, mom = g.who === 'mom', them = childKeys().filter(k => yearsOf(k) >= 0.7); if (!mom || !them.includes(wearer) && wearer !== 'mom') wearer = g.who;
+  open(() => { const n = wearer, l = g.looks[n], fem = girl(n), set = o => () => { Object.assign(l, o); dress(n); panelN++; }, best = k => Object.assign(g.looks[k], girl(k) ? { top: '#f1ead8', bottom: '#33456b', skirt: true, style: 'kerchief', hatColor: '#4a6a8a' } : { top: '#f1ead8', bottom: '#2f3238', skirt: false, style: 'none' });
+    return { t: n === g.who ? 'The wardrobe' : `Clothes for ${nameOf(n)}`, b: mom ? 'You pick the clothes for everybody. Tap a name to dress them.' : '', preview: 'me_' + n, rows: [
+      ...(mom ? [{ label: 'Who are you dressing?', opts: ['mom', ...them].map(k => ({ text: k === 'mom' ? 'Me' : nameOf(k), on: k === n, fn: () => { wearer = k; panelN++; } })) }] : []),
+      { label: fem ? 'Blouse' : 'Shirt', opts: TOPS.map(c => ({ color: c, on: l.top === c, fn: set({ top: c }) })) },
+      ...(fem ? [{ label: 'Wear', opts: [{ text: 'Trousers', on: !l.skirt, fn: set({ skirt: false }) }, { text: 'Skirt', on: l.skirt, fn: set({ skirt: true }) }, { text: 'A dress, all one color', on: l.skirt && l.top === l.bottom, fn: set({ skirt: true, bottom: l.top }) }] }] : []),
+      { label: fem && l.skirt ? 'Skirt color' : 'Trouser color', opts: BOTTOMS.map(c => ({ color: c, on: l.bottom === c, fn: set({ bottom: c }) })) },
+      { label: 'Hat', opts: [['none', 'None'], ['cap', 'Cap'], ['knit', 'Knit hat'], ['straw', 'Straw hat'], ...(fem ? [['kerchief', 'Kerchief']] : [])].map(([k, t]) => ({ text: t, on: l.style === k, fn: set({ style: k }) })) },
+      ...(l.style === 'none' ? [] : [{ label: 'Hat color', opts: HATS.map(c => ({ color: c, on: l.hatColor === c, fn: set({ hatColor: c }) })) }])],
+      c: [[n === g.who ? 'Wear this' : 'Looking good', '', close], ['Sunday best', '', () => { best(n); dress(n); panelN++; }], ...(mom ? [['Sunday best for all the children', '', () => { them.forEach(best); dressAll(); panelN++; toast('Six minutes of clean shirts. Enjoy it.'); }]] : []), ['Names of the family', '', () => famPanel(close)], ['Be someone else', '', () => chooseWho(close)]] }; });
 }
+
 
 // Things to build, paid for from the woodshed
 const PLANS = [
   { id: 'roof', n: 'Patch the roof', shakes: 6, d: 'The hallway stops dripping, and the stove burns 1 less wood a week.', done: 'New shakes on the roof. The pot in the hallway is just a pot again.' },
   { id: 'fence', n: 'A deer fence', stakes: 8, d: 'Keeps the deer out of the garden for good. You can also build it a side at a time, out at the garden.', done: 'All the way around, with a gate that sticks. The deer stood and looked at it.' },
-  { id: 'little', n: 'A little house for Nana and Papa', logs: 14, shakes: 8, d: 'They move in. Papa splits wood every week, and Nana sends over supper.', done: 'Two trucks, one piano, and an argument about the piano. Nana and Papa are home. Josie has already moved half her things over there.' },
   { id: 'frame', n: 'A cold frame', stakes: 4, d: 'Old windows on a cedar box. Plant and pick kale all winter.', done: 'It is ten degrees warmer in there. Josie wants to live in it.' },
   { id: 'wagon', n: 'A proper wagon', logs: 6, d: 'Carry 5 more.', done: 'Painted green, because there was green paint.' },
   { id: 'windows', n: 'Shutters for the windows', shakes: 6, d: 'The stove burns 1 less wood a week.', done: 'The curtains have stopped moving when the wind blows.' },
@@ -58,14 +61,14 @@ function kneel() {
 // ---------- the room ----------
 // Each building you can enter is a room: its size, where things stand, what blocks you, and where a tap puts you.
 const ROOMS = { house: { w: 240, h: 170, H: 98, wall: 'wall', dark: '#1d1712', at: () => DOOR, lamp: [12, -92, 26, 330], glow: [0.55, 0.34, 0.12], amb: [0.86, 0.82, 0.74],
-  F: { shelf: [-190, -138], counter: [-92, -134], stove: [12, -132], altar: [100, -146], wardrobe: [186, -138], table: [-50, 14], desk: [190, 40], bed: [186, 122], rocker: [-196, 26], larder: [-210, 112], door: [0, 160] },
-  hit: [['shelf', 38, 22], ['counter', 50, 28], ['stove', 38, 30], ['altar', 26, 20], ['wardrobe', 42, 26], ['table', 60, 40], ['desk', 42, 30], ['bed', 40, 46], ['rocker', 22, 22], ['larder', 26, 40]],
-  spots: { shelf: [-190, -92, 36], counter: [-92, -88, 22], stove: [12, -84, 30], altar: [100, -106, 34], wardrobe: [186, -94, 38], table: [-50, 72, 14], desk: [140, 40, 18], larder: [-164, 112, 26], rocker: [-150, 34, 24], door: [0, 142, 0] } } };
+  F: { shelf: [-190, -138], counter: [-92, -134], stove: [12, -132], altar: [100, -146], wardrobe: [186, -138], table: [-50, 14], desk: [190, 40], bed: [186, 122], rocker: [-196, 26], larder: [-210, 112], paintbox: [66, 146], door: [0, 160] },
+  hit: [['shelf', 38, 22], ['counter', 50, 28], ['stove', 38, 30], ['altar', 26, 20], ['wardrobe', 42, 26], ['table', 60, 40], ['desk', 42, 30], ['bed', 40, 46], ['rocker', 22, 22], ['larder', 26, 40], ['paintbox', 16, 10]],
+  spots: { shelf: [-190, -92, 36], counter: [-92, -88, 22], stove: [12, -84, 30], altar: [100, -106, 34], wardrobe: [186, -94, 38], table: [-50, 72, 14], desk: [140, 40, 18], larder: [-164, 112, 26], rocker: [-150, 34, 24], bed: [132, 122, 22], paintbox: [66, 108, 12], door: [0, 142, 0] } } };
 let ROOM = ROOMS.house, F = ROOM.F;
 const setRoom = r => { state.room = r; ROOM = ROOMS[r]; F = ROOM.F; };
-function goIn(r = 'house') { const g = state; setRoom(r); g.scene = 'in'; Object.assign(g.p, { x: 0, y: ROOM.h - 42, vx: 0, vy: 0, a: -1.57 }); g.camX = 0; g.camY = 70; g.targetCameraAngle = g.cameraAngle = 0.18; if (g.pov) facePOV(-1.57); AudioFX.playChop(false); if (r === 'house' && g.load.some(k => EDIBLE[k])) { g.load = g.load.filter(k => !(EDIBLE[k] && (stock(k, 1), true))); AudioFX.playPickup(); } if (r === 'shed') deliver0(); const seen = g.beenIn ||= {}; if (!seen[r]) { seen[r] = 1; toast(GREET[r] || 'Start at the pantry shelf to make supper. The larder is on the left. The wardrobe and Grandpa’s plans are on the right.'); } }
+function goIn(r = 'house') { const g = state; setRoom(r); g.scene = 'in'; Object.assign(g.p, { x: 0, y: ROOM.h - 42, vx: 0, vy: 0, a: -1.57 }); g.camX = 0; g.camY = 70; g.targetCameraAngle = g.cameraAngle = 0.18; if (g.pov) facePOV(-1.57); AudioFX.playChop(false); if (r === 'house' && g.load.some(k => EDIBLE[k])) { g.load = g.load.filter(k => !(EDIBLE[k] && (stock(k, 1), true))); AudioFX.playPickup(); } if (r === 'shed') deliver0(); const seen = g.beenIn ||= {}; if (!seen[r]) { seen[r] = 1; toast(GREET[r] || 'Start at the pantry shelf to make supper. The larder is on the left. The wardrobe, the plans and the bed are on the right, and the paint box is by the door.'); } }
 const deliver0 = () => { const g = state, to = { dry: 'dry', green: 'green', cedar: 'bolts', pole: 'poles' }; g.load = g.load.filter(k => to[k] ? (g[to[k]]++, false) : true); };
-function goOut() { if (ROOM.town) return leaveTown(); const g = state, d = ROOM.at(); g.scene = 'out'; Object.assign(g.p, { x: d.x, y: d.y + 24, vx: 0, vy: 0, a: 1.57 }); setRoom('house'); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { if (k.job !== 'follow') return; k.x = g.p.x - 30 + i * 60; k.y = g.p.y + 30; }); AudioFX.playChop(false); }
+function goOut() { if (ROOM.town) return leaveTown(); const g = state, d = ROOM.at(); g.scene = 'out'; Object.assign(g.p, { x: d.x, y: d.y + 24, vx: 0, vy: 0, a: 1.57 }); setRoom('house'); g.camX = g.p.x; g.camY = g.p.y; g.targetCameraAngle = g.cameraAngle = 0.3; if (g.pov) facePOV(1.57); g.kids.forEach((k, i) => { if (k.job !== 'follow') return; k.x = g.p.x - 60 + (i % 4) * 44; k.y = g.p.y + 30 + Math.floor(i / 4) * 30; }); AudioFX.playChop(false); }
 const by = (k, r = 74) => dist(state.p.x, state.p.y, F[k][0], F[k][1]) < r;
 const STAGE = { chop: 'counter', cook: 'stove', serve: 'table' };
 function insideContext() {
@@ -74,6 +77,9 @@ function insideContext() {
   if (ROOM.context) return ROOM.context();
   if (c && by(STAGE[c.stage], c.stage === 'serve' ? 90 : 74)) return { label: { chop: 'Get it ready', cook: c.oven ? 'Bake it' : 'Cook it', serve: 'Set the table' }[c.stage], fn: () => ({ chop: startChop, cook: startStove, serve: startServe })[c.stage]() };
   if (by('shelf')) return { label: c ? 'Put it all back' : 'Choose a supper', fn: () => { if (c) { if (c.stage === 'chop') { const r = RECIPES.find(r => r.n === c.n); for (const k in r.u) stock(k, r.u[k]); g.cook = null; toast('Back on the shelf.'); } else toast('Too late now. Finish it!'); } else pantry(); } };
+  if (g.xmas && by('xtree', 62)) return { label: 'Trim the tree', fn: trimTree };
+  if (by('paintbox', 50)) return { label: 'Decorate the house', fn: decorate };
+  if (by('bed', 60)) return { label: 'Make the bed', fn: makeBed };
   if (g.book && by('rocker', 60)) return { label: 'Read aloud', fn: () => readBook(g.bookI || 0) };
   if (by('larder')) return { label: 'Open the larder', fn: larder };
   if (by('wardrobe')) return { label: 'Change clothes', fn: wardrobe };
@@ -108,7 +114,7 @@ function paintFloor() {
   if (ROOM.floor) return ROOM.floor();
   ctx.fillStyle = '#b98a56'; ctx.fillRect(-ROOM.w, -ROOM.h, ROOM.w * 2, ROOM.h * 2); ctx.fillStyle = '#a97b49'; for (let i = 0; i < 17; i++) { ctx.fillRect(-ROOM.w, -ROOM.h + i * 20, ROOM.w * 2, 2); for (let j = 0; j < 4; j++) ctx.fillRect(-ROOM.w + ((i * 77 + j * 130) % 480), -ROOM.h + i * 20, 2, 20); }
   ctx.fillStyle = '#d9d2bd'; ctx.fillRect(-ROOM.w, -ROOM.h, 300, 92); ctx.fillStyle = '#b8c4b0'; for (let x = 0; x < 13; x++) for (let y = 0; y < 4; y++) if ((x + y) % 2) ctx.fillRect(-ROOM.w + x * 23, -ROOM.h + y * 23, 23, 23);
-  ctx.fillStyle = '#8f3f34'; ctx.beginPath(); ctx.ellipse(108, 78, 62, 44, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#e2c27a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(108, 78, 50, 34, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#6a5a44'; ctx.fillRect(-34, 142, 68, 24);
+  { const D = DEC(); if (D.rug === 'oval') { ctx.fillStyle = D.rugC; ctx.beginPath(); ctx.ellipse(108, 78, 62, 44, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#e2c27a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(108, 78, 50, 34, 0, 0, 7); ctx.stroke(); } else if (D.rug === 'stripe') for (let i = 0; i < 12; i++) { ctx.fillStyle = [D.rugC, '#f1e4c8', shadeHex(D.rugC, 0.75)][i % 3]; ctx.fillRect(48 + i * 10, 38, 10, 80); } } ctx.fillStyle = '#6a5a44'; ctx.fillRect(-34, 142, 68, 24);
 }
 function sceneIn(add) {
   if (ROOM.scene) { ROOM.scene(add); if (ROOM.town) drawCrew(add); const g = state, p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : Math.sin((p.hop || 0) * 3.14) * 30 }); return; }
@@ -117,7 +123,8 @@ function sceneIn(add) {
   for (const [x, y, a] of [[-88, 58, -1.57], [-46, 60, -1.57], [-88, -32, 1.57], [-46, -32, 1.57], [-122, 14, 0]]) add('chair', x, y, a, 2.1, 2);
   if (g.meals.length || g.cook && g.cook.stage === 'serve') add('pot', F.table[0], F.table[1], 0, 2, 2, { zOffset: 26, noShadow: 1, d: 2 }); if (g.cook && g.cook.stage === 'cook') add('pot', F.stove[0] - 14, F.stove[1], 0, 2, 2, { zOffset: 34, noShadow: 1, d: 2 });
   if (g.meals.length) for (const [x, y] of [[-92, -6], [-92, 34], [-8, -6], [-8, 34]]) add('plate', x, y, 0, 1.8, 1.6, { zOffset: 26, noShadow: 1, d: 2 });
-  const n = atHome(); if (n) add('me_' + n, F.rocker[0] + 6, F.rocker[1], 0.2, SIZE[n], SIZE[n], { zOffset: 8, d: 2 }); add('josie', 108 + Math.sin(T * 0.6) * 18, 78, Math.cos(T * 0.6) > 0 ? 0 : 3.1, josieSize(), josieSize() + 0.1); addLittles(add, 96, 96);
+  put('paintbox', 0, 2, 2); addPics(add); addXmas(add);
+  const n = atHome(); if (n) add('me_' + n, F.rocker[0] + 6, F.rocker[1], 0.2, SIZE[n], SIZE[n], { zOffset: 8, d: 2 }); if (josieHere() && n !== 'josie') add('josie', 108 + Math.sin(T * 0.6) * 18, 78, Math.cos(T * 0.6) > 0 ? 0 : 3.1, josieSize(), josieSize() + 0.1); addLittles(add, 100, 84, 1);
   const p = g.p; add('me_' + g.who, p.x, p.y, p.a, SIZE[g.who], SIZE[g.who], { zOffset: p.moving ? Math.abs(Math.sin(p.walk)) * 4 : 0 }); if (g.cook) add('pot', p.x, p.y, p.a, 1.3, 1.3, { zOffset: 40, noShadow: 1, d: 1 });
 }
 function renderInside() {

@@ -21,6 +21,9 @@ Pick your car in the garage and drive anywhere: church, the store, the cousins, 
 - `family.js`: who is in the family and the jobs they can be given.
 - `years.js`: spring, summer and the years after: what grows, who grows up, the later feasts and the longer list of pencil marks. The farm is saved in the browser and never has to start over.
 - `town.js`: getting out of the car, and the insides of the store, the church and the library. The books are written here too.
+- `flowers.js`: the flower garden, the roadside stand and its customers, and the Christmas tree.
+- `decor.js`: painting the house, hanging pictures, quilts, the rug and curtains.
+- `nature.js`: the trees, grass, ferns, ground and sky you see at eye level.
 - `closeup.js`: the close views: chopping, the stove, setting the table and the swing.
 - `pictures.js`: the pictures in the pop-up windows: pantry, plans, crucifix and workbench.
 - `pov.js`: the walking view. It turns the same blocks into 3D with plain WebGL.
