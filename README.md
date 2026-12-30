@@ -10,7 +10,11 @@ Walk with the on-screen stick, arrow keys or WASD. One button (or Space) does wh
 
 Be Mom, Dad, Rose or Ben. Go inside to make supper, change clothes, or look through the plans for things to build. Click the big maple to ride the swing.
 
-Pick your car in the garage and drive anywhere: church, the store, the cousins, the library, the bakery, the log pier or the lookout. The little map turns into a GPS. Mom and Dad can use "Tell everybody" to give each person a job; Rose and Ben can't, and Dad does the driving for them.
+The house has a kitchen, a sitting room with a fireplace, an upstairs hall, three bedrooms, a bathroom, and an attic you can build. Sit in any chair, lie down on the beds, and use "Change this room" to move the furniture. Nana and Papa's house is open too.
+
+Christmas, St. Patrick's Day and Easter each have their own things to do. The grass grows, and there is a mower by the garage.
+
+Pick your car in the garage and drive anywhere: church, the store, the cousins, the library, the bakery, the log pier, the lookout, the beach, the swimming hole, the ice cream stand, the horse farm, the pumpkin farm or the county fair. The little map turns into a GPS. Mom and Dad can use "Tell everybody" to give each person a job; Rose and Ben can't, and Dad does the driving for them.
 
 ## Files
 
@@ -21,6 +25,9 @@ Pick your car in the garage and drive anywhere: church, the store, the cousins, 
 - `family.js`: who is in the family and the jobs they can be given.
 - `years.js`: spring, summer and the years after: what grows, who grows up, the later feasts and the longer list of pencil marks. The farm is saved in the browser and never has to start over.
 - `town.js`: getting out of the car, and the insides of the store, the church and the library. The books are written here too.
+- `rooms.js`: the rest of the house, the furniture and what each piece does, sitting, lying down, and Nana and Papa's house.
+- `stuff.js`: the feast days, the toys, yard things and pets at the store, and mowing.
+- `outings.js`: the beach, the swimming hole, the ice cream stand, the fair, the horse farm and the corn maze.
 - `flowers.js`: the flower garden, the roadside stand and its customers, and the Christmas tree.
 - `decor.js`: painting the house, hanging pictures, quilts, the rug and curtains.
 - `nature.js`: the trees, grass, ferns, ground and sky you see at eye level.
