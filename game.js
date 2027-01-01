@@ -1,5 +1,5 @@
 // First Winter, a game by Anna: walk the triangle, keep the stove lit, cook, plant, visit, and get home by dark.
-const DAY = 110, WEEKS = [
+const DAY = 220, WEEKS = [
   ['Michaelmas', 'Sep 29'], ['St. Teresa of Ávila', 'Oct 15'], ['All Souls', 'Nov 2'], ['Martinmas', 'Nov 11'], ['St. Cecilia', 'Nov 22'], ['First Sunday of Advent', 'Nov 29'],
   ['St. Nicholas', 'Dec 6'], ['Christmas', 'Dec 25'], ['Holy Innocents', 'Dec 28'], ['Epiphany', 'Jan 6'], ['St. Anthony of the Desert', 'Jan 17'], ['Conversion of St. Paul', 'Jan 25']];
 const BURN = [2, 2, 3, 3, 4, 5, 5, 6, 6, 8, 7, 6];   // dry logs the stove wants each week
@@ -114,7 +114,7 @@ function context() {
   if (g.roof < 6 && near(LADDER, 46)) return { label: `Patch the roof: ${g.shakes}/${6 - g.roof} shakes`, fn: () => { const p = PLANS[0]; if (short(p)) toast('You need cedar shakes. Fell a cedar, carry it to the woodshed, and split it on the block.'); else { build(p); toast(p.done); } } };
   if (g.fence < 4 && near(STAKES, 46)) return { label: `Deer fence: side ${g.fence + 1} of 4`, fn: () => { if (g.stakes + g.poles < 2) return toast('Each side takes 2 fence posts. Split cedar posts in the woodshed, or use hazel poles.'); const a = Math.min(2, g.stakes); g.stakes -= a; g.poles -= 2 - a; g.fence++; AudioFX.playChop(true); fenceDone(); } };
   { const m = mailContext(); if (m) return m; }
-  { const h = herdContext(); if (h) return h; }
+  { const h = herdContext() || fowlContext(); if (h) return h; }
   { const y = yardContext(); if (y) return y; }
   if (near(SWING, 74)) return { label: 'Get on the swing', fn: startSwing };
   if (g.w > 1 || g.year > 1) { const s = g.stumps.find(o => !o.stool && near(o, 48)); if (s) return { label: 'Plant a fir seedling', fn: () => { g.stumps.splice(g.stumps.indexOf(s), 1); g.seedlings.push({ x: s.x, y: s.y, a: s.a }); burst(s.x, s.y, 4, '#6db35a', 8); AudioFX.playPickup(); if (g.seedlings.length === 1) toast('Rose stamped the dirt down and told it to be good.'); } }; }
@@ -215,7 +215,7 @@ function sunday(work) {
   g.report = null; g.w++; if (g.w === 12) { g.over = 'home'; g.workSun = work; marks(); return; } if (g.w >= WEEKS.length) newYear(); startWeek(work);
 }
 function startWeek(work) {
-  const g = state; setRoom('house'); Object.assign(g, { foot: null, basket: {}, carry: null, lit: Math.max(0, (g.lit || 0) - 3), newborn: g.w > 10 ? 0 : g.newborn, scene: 'out', cook: null, prayedIn: false, t: 0, dayLen: DAY + (work ? 22 : 0), train: null, trained: false, trainAt: 14 + (g.w * 17) % 40, visited: {}, milked: false, played: false, hide: null, waved: false, bell: 0, prayed: false, still: 0, warned: false, held: false });
+  const g = state; setRoom('house'); Object.assign(g, { foot: null, basket: {}, carry: null, lit: Math.max(0, (g.lit || 0) - 3), newborn: g.w > 10 ? 0 : g.newborn, scene: 'out', cook: null, prayedIn: false, t: 0, dayLen: DAY + (work ? 44 : 0), train: null, trained: false, trainAt: 20 + (g.w * 37) % 110, visited: {}, milked: false, played: false, hide: null, waved: false, bell: 0, prayed: false, still: 0, warned: false, held: false });
   Object.assign(g.p, { x: HOUSE.x, y: HOUSE.y + 95, vx: 0, vy: 0, a: 1.57 }); if (g.pov) facePOV(1.57); g.gone = false; g.kids.forEach((k, i) => { k.bag = []; k.tm = 0; k.go = null; k.tally = {}; if (k.job === 'follow') { k.x = g.p.x - 60 + (i % 4) * 44; k.y = g.p.y + 30 + Math.floor(i / 4) * 30; } });
   g.items = g.items.filter(i => i.k !== 'mushroom'); mushrooms();
   g.plots.forEach((o, i) => { if (o.crop === 'potato' && g.w > 5 && g.w < 12) o.crop = null; o.eat = 0; if (!o.weed) o.age++; if (o.crop && o.crop !== 'potato' && (g.w < 8 || g.w > 13)) o.weed = o.weed || (i * 7 + g.w * 5) % 4 === 0; if (g.fr.ng >= 4) o.weed = false; });
@@ -314,7 +314,7 @@ function paintGround(snow, vs) {
 function sceneOut(add, co, si) {
   const g = state, L = g.load;
   for (const t of g.trees) { const k = KIND[t.type]; const s = leafOf(k.stack); add(s, t.x, t.y, t.a, k.scale, k.gap, { wobble: t.wob, wobbleX: t.wx * co - t.wy * si, wobbleY: t.wx * si + t.wy * co, hitFlash: t.fl }); }
-  addFlowers(add); if (g.scene !== 'drive') addYard(add); addMail(add); addHerd(add); addFire(add); if (g.scene === 'drive') addSales(add); add('paintcan', PAINTCAN.x, PAINTCAN.y, 0, 1.8, 1.8);
+  addFlowers(add); if (g.scene !== 'drive') addYard(add); addMail(add); addHerd(add); addLine(add); addFire(add); if (g.scene === 'drive') addSales(add); add('paintcan', PAINTCAN.x, PAINTCAN.y, 0, 1.8, 1.8);
   for (const t of g.far) add('fir', t.x, t.y, t.a, 2.9, 3);
   for (const t of g.stumps) add(t.stool ? 'stool' : 'stump', t.x, t.y, t.a, 2.3, 1.8); for (const t of g.seedlings) { const a = t.age || 0; a < 7 ? add('seedling', t.x, t.y, t.a, 2 + a * 0.12, 2 + a * 0.12) : add('fir', t.x, t.y, t.a, 0.7 + a * 0.075, 0.7 + a * 0.078); } addYears(add);
   for (const t of g.items) add(ITEM[t.k], t.x, t.y, t.a, 2, 1.6); for (const t of g.plots) { if (t.crop) add(t.crop !== 'potato' && t.age < 2 || t.age < 1 ? 'sprout' : t.crop === 'squash' ? 'squashP' : t.crop, t.x, t.y, t.x, 2, 2); if (t.weed) add('fern', t.x + 9, t.y + 8, t.y, 1.5, 1.6); }
