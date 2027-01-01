@@ -18,7 +18,7 @@ function gather(o) { const [k, n] = TAKE[o.crop]; o.crop = null; stock(k, n); Au
 const NAMES = ['Lucy', 'Joseph', 'Agnes', 'Thomas', 'Clare', 'Peter', 'Cecilia', 'Martin', 'Rita'];
 const ageOf = b => (state.year - b.born) * 24 + state.w - 8, inArms = () => (state.littles || []).filter(b => ageOf(b) < 17).length, josieSize = () => Math.min(1.75, 1.3 + 0.12 * ((state.year || 1) - 1));
 function applyAges() { const y = state.year - 1; SIZE.rose = Math.min(2, 1.82 + 0.05 * y); SIZE.ben = Math.min(2.12, 1.8 + 0.08 * y); fitFamily(); dressAll(); }
-function ensure() { const g = state; g.year ||= 1; g.done ||= {}; g.littles ||= g.baby ? [{ n: g.baby, born: 1 }] : []; g.grown ||= 0; if (!SOWN[g.seed]) g.seed = 'kale'; if (!g.built.little) { g.built.little = 1; g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); } fitFlowers(); applyDecor(); applyAges(); makeTeam(); fitRooms(); }
+function ensure() { const g = state; g.year ||= 1; g.done ||= {}; g.littles ||= g.baby ? [{ n: g.baby, born: 1 }] : []; g.grown ||= 0; if (!SOWN[g.seed]) g.seed = 'kale'; if (!g.built.little) { g.built.little = 1; g.trees = g.trees.filter(t => dist(t.x, t.y, LITTLE.x, LITTLE.y) > 95); } growLand(); fitFlowers(); applyDecor(); applyAges(); makeTeam(); fitRooms(); }
 // The ones too small to have a job play near the house
 function addLittles(add, x, y, inn) { const g = state, T = g.time || 0; let i = 0; for (const b of g.littles) { const k = 'c' + b.id, w = g.kids.find(q => q.n === k); if (ageOf(b) < 17 || w && !(inn && w.job === 'stay')) continue; const s = SIZE[k] || 1, r = 26 + (i % 3) * 22, q = i * 1.9; add('me_' + k, x + (inn ? Math.cos(q) * r * 0.9 : 26 + (i % 4) * 26) + Math.sin(T * 0.9 + i * 2) * 10, y + (inn ? Math.sin(q) * r * 0.6 : 24 + Math.floor(i / 4) * 28) + Math.cos(T * 0.6 + i) * 8, Math.sin(T * 0.8 + i) * 2, s, s, { zOffset: ageOf(b) < 120 ? 0 : Math.max(0, Math.sin(T * 2.2 + i * 3)) * 5 }); i++; } }
 const josieHere = () => { const k = state.kids.find(k => k.n === 'josie'); return !k || k.job === 'stay'; }, josieHelps = () => state.kids.some(k => k.n === 'josie');
@@ -34,7 +34,7 @@ function growWeek() {
   g.stumps = g.stumps.filter(s => { s.age = (s.age || 0) + 1; if (s.stool && s.age >= 18 && !g.trees.some(t => dist(t.x, t.y, s.x, s.y) < 40)) { g.trees.push({ type: 'hazel', x: s.x, y: s.y, hp: KIND.hazel.hp, a: s.a, wob: 0, fl: 0, wx: 0, wy: 0, nut: true }); return false; } return s.age < 60; });
   if (g.w === 12) { topUp('snag', 7, -850); twigs(6); } if (g.w === 21) g.apples = 6 + Math.min(6, g.year) + (g.built.orchard ? Math.min(12, (g.year - g.built.orchard + 1) * 4) : 0);
   if (g.w === 15 && g.hensIn) { g.flock = Math.min(6, (g.flock || 0) + 2); for (let i = 0; i < 2 && g.hens.length < 12; i++) g.hens.push({ x: BARN.x - 40 + i * 50, y: BARN.y + 95, a: i, t: i }); }
-  if (!inSeason(g.seed) || asleep()) g.seed = 'kale';
+  if (!inSeason(g.seed) || asleep()) g.seed = 'kale'; growHerd();
 }
 function newYear() { const g = state; g.year++; g.w = 0; Object.assign(g, { toys: 0, went: {}, swungWeek: -1, breadWeek: -1, boxed: -9, minded: -1, sharp: -1 }); g.trees.forEach(t => { if (t.type === 'hazel') t.nut = true; }); topUp('snag', 9, -850); topUp('hazel', 8, -200, 230); topUp('cedar', 7); topUp('maple', 4, -500, 190); topUp('fir', 16, -960, 150); twigs(9); applyAges(); }
 function keepGoing() { const g = state; g.over = ''; startWeek(!!g.workSun); g.workSun = false; }
@@ -72,7 +72,7 @@ function addYears(add) {
 }
 
 // ---------- pencil marks: what has been done here, kept for good ----------
-const LONG = g => [['A whole year on the farm', g.year > 1], ['A seedling grown into a tree', g.grown > 0], ['Potatoes you planted yourself', !!g.newPotato], ['Garlic pulled in summer', !!g.ownGarlic], ['A bonfire on St. John’s Eve', !!g.bonfires], ['An orchard, hives and a shrine', !!(g.built.orchard && g.built.hives && g.built.shrine)], ['A kid in the barn', !!g.kidGoat], ['Ten seedlings planted', g.seedlings.length + g.grown >= 10], ['Three winters', g.year > 3 || g.year === 3 && g.w > 11]];
+const LONG = g => [['Animals in the pasture', !!(g.herd || []).length], ['Good friends from a garage sale', Object.values(g.nb || {}).some(n => n >= 3)], ['Prayed for the fire truck', g.prayN > 0], ['A whole year on the farm', g.year > 1], ['A seedling grown into a tree', g.grown > 0], ['Potatoes you planted yourself', !!g.newPotato], ['Garlic pulled in summer', !!g.ownGarlic], ['A bonfire on St. John’s Eve', !!g.bonfires], ['An orchard, hives and a shrine', !!(g.built.orchard && g.built.hives && g.built.shrine)], ['A kid in the barn', !!g.kidGoat], ['Ten seedlings planted', g.seedlings.length + g.grown >= 10], ['Three winters', g.year > 3 || g.year === 3 && g.w > 11]];
 function marks() { const g = state, D = g.done ||= {}; return [...marks0(), ...(g.year > 1 || g.w > 11 ? LONG(g) : [])].map(([t, v]) => { if (v) D[t] = 1; return [t, !!D[t]]; }); }
 function famBook() {
   const g = state, m = marks(), n = m.filter(x => x[1]).length, y = g.year, kids = childKeys().map(k => { const a = Math.floor(yearsOf(k)); return a < 1 ? `${nameOf(k)} is the baby` : `${nameOf(k)} is ${a}`; });

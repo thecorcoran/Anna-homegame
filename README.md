@@ -4,7 +4,7 @@ A homestead game by Anna.
 
 **Play:** https://thecorcoran.github.io/Anna-homegame/
 
-A young family moves into the grandparents' house: three acres in a triangle, a barn made of railroad ties, and a slow log train along the back line. Get everyone from Michaelmas to Candlemas, warm and still fond of each other.
+A young family moves into the grandparents' house: five acres in a triangle, from the road to the tracks, a barn made of railroad ties, and a slow log train along the back line. Get everyone from Michaelmas to Candlemas, warm and still fond of each other.
 
 Walk with the on-screen stick, arrow keys or WASD. One button (or Space) does whatever is in front of you; hold it to keep going. You see the place through your own eyes: push the stick forward to walk, sideways to turn, and drag to look around. The button under the map switches to the view from above and back.
 
@@ -15,6 +15,12 @@ The house has a kitchen, a sitting room with a fireplace, an upstairs hall, thre
 Christmas, St. Patrick's Day and Easter each have their own things to do. The grass grows, and there is a mower by the garage.
 
 Pick your car in the garage and drive anywhere: church, the store, the cousins, the library, the bakery, the log pier, the lookout, the beach, the swimming hole, the ice cream stand, the horse farm, the pumpkin farm or the county fair. Most of them have an inside to walk around in. The little map turns into a GPS. Mom and Dad can use "Tell everybody" to give each person a job; Rose and Ben can't, and Dad does the driving for them.
+
+South of the garden are pastures for cows, sheep and pigs, and a duck pond. The animals come from the feed barn, through the back door of the store. Fill their troughs every week, and give them hay in the winter.
+
+Two families have a garage sale every week. Look for the green dots on the GPS. Stop, pick things up and look closely, and get to know the neighbors. What you buy goes on the treasure shelf.
+
+Now and then a fire truck or an ambulance goes by. Stop or pull over, and pray a Hail Mary for the people who need help.
 
 Three ponds have docks. Hold the button to cast, pull when the bobber goes under, and let go when the fish runs. The swimming hole and the log pier have other fish, and the ponds can be fished through the ice.
 
@@ -40,6 +46,10 @@ From the garage you can also leave the county on a road trip: the ocean, the big
 - `fishing.js`: the ponds, the fish, and the tackle counter. Every fish is in one list near the top.
 - `mail.js`: the mailbox, the letters and the pen pals.
 - `roadtrip.js`: the long drives, the car bingo, the stops and the five faraway places.
+- `pasture.js`: the bigger land, the pens, the animals and what they need.
+- `feed.js`: the freezer, and the feed barn behind the store. Prices are near the top.
+- `sales.js`: the garage sales, the five families, everything on the tables and the treasure shelf.
+- `firetruck.js`: the fire truck, the ambulance and the prayer.
 - `flowers.js`: the flower garden, the roadside stand and its customers, and the Christmas tree.
 - `decor.js`: painting the house, hanging pictures, quilts, the rug and curtains.
 - `nature.js`: the trees, grass, ferns, ground and sky you see at eye level.

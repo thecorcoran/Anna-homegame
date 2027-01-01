@@ -4,6 +4,8 @@ const ln = (c, pts, col, w = 2, shut) => { c.beginPath(); pts.forEach(([x, y], i
 const fillP = (c, pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.fill(); };
 const word = (c, t, x, y, size, col, align = 'center', font = '600') => { c.font = `${font} ${size}px Inter, system-ui, sans-serif`; c.textAlign = align; c.fillStyle = col; c.fillText(t, x, y); };
 
+// The shelf shows what you have, and the everyday things even when they have run out
+const shelfNow = () => { const L = SHELF.filter(k => (state.pantry[k] || 0) > 0); for (const k of SHELF) if (L.length < 15 && !L.includes(k)) L.push(k); return SHELF.filter(k => L.includes(k)); };
 const SHELF = ['potato', 'apple', 'squash', 'kale', 'mushroom', 'nut', 'egg', 'milk', 'jam', 'orange', 'flour', 'bean', 'ham', 'clam', 'garlic'];
 function picPantry(c, W, H) {
   const g = state; c.fillStyle = '#5b3a22'; c.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 43) { c.fillStyle = x % 86 ? '#66432a' : '#604027'; c.fillRect(x, 0, 41, H); }
@@ -14,12 +16,12 @@ function picPantry(c, W, H) {
     if (k === 'kale') { for (let j = 0; j < 3; j++) el(c, x - 6 + j * 6, y - 9 - (j % 2) * 5, 8, 12, j % 2 ? b : a); return; }
     if (k === 'mushroom') { rr(c, x - 3, y - 11, 6, 12, 3, b); el(c, x, y - 12, 10, 6, a); return; }
     const r = { squash: [15, 13], nut: [6.5, 6], bean: [6, 4], ham: [15, 12], egg: [7.5, 9.5], potato: [12, 9] }[k] || [10, 10]; el(c, x, y - r[1], r[0], r[1], a); el(c, x - r[0] * 0.3, y - r[1] * 1.35, r[0] * 0.3, r[1] * 0.22, '#ffffff55'); if (k === 'apple') ln(c, [[x, y - 19], [x + 3, y - 24]], '#5b3a22', 2); if (k === 'squash') { ln(c, [[x, y - 25], [x + 3, y - 31]], '#5e7a3a', 4); ln(c, [[x - 5, y - 23], [x - 7, y - 12], [x - 5, y - 3]], '#b9701f', 1.5); ln(c, [[x + 5, y - 23], [x + 7, y - 12], [x + 5, y - 3]], '#b9701f', 1.5); } };
-  SHELF.forEach((k, i) => { const x = 47 + (i % 5) * 84, y = 100 + 86 * (i / 5 | 0), n = g.pantry[k] || 0;
+  shelfNow().forEach((k, i) => { const x = 47 + (i % 5) * 84, y = 100 + 86 * (i / 5 | 0), n = g.pantry[k] || 0;
     if (k === 'milk' || k === 'jam') { const m = Math.min(3, Math.max(1, n)); for (let j = 0; j < m; j++) { const jx = x - (m - 1) * 11 + j * 22, hh = k === 'milk' ? 46 : 32; rr(c, jx - 10, y - hh, 20, hh, 5, '#dfeaec88'); if (n) rr(c, jx - 8, y - hh + 9, 16, hh - 11, 4, FOODS[k][0]); rr(c, jx - 9, y - hh - 5, 18, 8, 3, k === 'jam' ? '#c8451f' : '#a9b4b8'); if (k === 'jam') rr(c, jx - 6, y - 19, 12, 9, 1, '#f6efe0'); } }
     else { const m = Math.min(k === 'squash' ? 2 : 7, n), sp = k === 'squash' ? 28 : k === 'nut' ? 11 : 15; for (let j = 0; j < m; j++) { const row = j > 3 ? 1 : 0, q = row ? j - 4 : j, cnt = row ? m - 4 : Math.min(4, m); item(k, x + (q - (cnt - 1) / 2) * sp, y - 21 - row * 9, j); } fillP(c, [[x - 36, y - 26], [x + 36, y - 26], [x + 30, y], [x - 30, y]], '#c49a5e'); for (let j = 0; j < 3; j++) ln(c, [[x - 34 + j, y - 20 + j * 7], [x + 34 - j, y - 20 + j * 7]], '#9a7240', 2); for (let j = -2; j <= 2; j++) ln(c, [[x + j * 14, y - 25], [x + j * 12, y - 1]], '#a87f4a', 2); ln(c, [[x - 37, y - 26], [x + 37, y - 26]], '#dcb67c', 5); }
     c.fillStyle = '#8f6238'; });
-  for (const y of [100, 186, 272, 358]) { c.fillStyle = '#b67f49'; c.fillRect(0, y, W, 9); c.fillStyle = '#8a5c34'; c.fillRect(0, y + 9, W, 5); c.fillStyle = '#0003'; c.fillRect(0, y + 14, W, 6); }
-  SHELF.forEach((k, i) => { const x = 47 + (i % 5) * 84, y = 100 + 86 * (i / 5 | 0), n = g.pantry[k] || 0; rr(c, x - 38, y + 2, 76, 19, 4, n ? '#f8f1dd' : '#cdbb95'); word(c, n ? `${n} ${({ mushroom: n > 1 ? 'chanterelles' : 'chanterelle', nut: n > 1 ? 'hazelnuts' : 'hazelnut' })[k] || some(n, k).slice(String(n).length + 1)}` : `no ${({ nut: 'nuts', mushroom: 'mushrooms', bean: 'beans' })[k] || EDIBLE[k]}`, x, y + 15.5, k === 'mushroom' || k === 'berry' ? 11 : 12, n ? '#22281f' : '#5d4c30'); });
+  for (let y = 100; y < H; y += 86) { c.fillStyle = '#b67f49'; c.fillRect(0, y, W, 9); c.fillStyle = '#8a5c34'; c.fillRect(0, y + 9, W, 5); c.fillStyle = '#0003'; c.fillRect(0, y + 14, W, 6); }
+  shelfNow().forEach((k, i) => { const x = 47 + (i % 5) * 84, y = 100 + 86 * (i / 5 | 0), n = g.pantry[k] || 0; rr(c, x - 38, y + 2, 76, 19, 4, n ? '#f8f1dd' : '#cdbb95'); word(c, n ? `${n} ${({ mushroom: n > 1 ? 'chanterelles' : 'chanterelle', nut: n > 1 ? 'hazelnuts' : 'hazelnut' })[k] || some(n, k).slice(String(n).length + 1)}` : `no ${({ nut: 'nuts', mushroom: 'mushrooms', bean: 'beans' })[k] || EDIBLE[k]}`, x, y + 15.5, k === 'mushroom' || k === 'berry' ? 11 : 12, n ? '#22281f' : '#5d4c30'); });
   if (g.starter) { rr(c, 384, 34, 34, 0, 0, '#fff'); el(c, 215, 42, 24, 20, '#cfd8d6'); rr(c, 193, 22, 44, 9, 4, '#a9b8b6'); word(c, 'starter', 215, 46, 10, '#33413f'); }
 }
 

@@ -66,7 +66,7 @@ function startSplit(kind) {
 // ---------- the store ----------
 const BUY = [['flour', 3, 2], ['bean', 3, 2], ['potato', 4, 2], ['apple', 4, 2], ['egg', 6, 3], ['milk', 3, 2], ['ham', 2, 4], ['jars', 4, 2], ['dry', 4, 4]];
 const SELL = [['egg', 4, 2], ['mushroom', 2, 3], ['shakes', 4, 4], ['stakes', 2, 2], ['dry', 4, 3], ['larder', 3, 4]];
-const goods = (k, n) => ({ jars: `${n} canning jars`, dry: `${n} dry firewood`, shakes: `${n} cedar shakes`, stakes: `${n} fence posts`, poles: `${n} hazel poles`, larder: `${n} from the larder` })[k] || some(n, k);
+const goods = (k, n) => ({ hay: `${n} bales of hay`, wool: `${n} balls of wool`, jars: `${n} canning jars`, dry: `${n} dry firewood`, shakes: `${n} cedar shakes`, stakes: `${n} fence posts`, poles: `${n} hazel poles`, larder: `${n} from the larder` })[k] || some(n, k);
 const own = k => ({ jars: jarsFree(), larder: Object.values(state.larder).reduce((a, b) => a + b, 0) })[k] ?? (EDIBLE[k] ? (state.pantry[k] || 0) + (state.larder[k] || 0) : state[k] || 0);
 const give = (k, n) => { if (EDIBLE[k]) stock(k, n); else if (k === 'larder') { let m = -n; for (const q in state.larder) { const t = Math.min(m, state.larder[q]); state.larder[q] -= t; m -= t; } } else state[k] += n; };
 function store(tab = '') {
