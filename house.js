@@ -89,6 +89,9 @@ function insideContext() {
   if (by('wardrobe')) return { label: 'Change clothes', fn: wardrobe };
   if (by('desk')) return { label: 'Look at the plans', fn: plans };
   if (by('altar', 56)) return { label: 'Kneel at the crucifix', fn: kneel };
+  if (!c && by('counter')) return { label: 'Make something', fn: pantry };
+  if (!c && by('stove')) return { label: 'Warm your hands', fn: () => daily('warm', 'The iron ticks and the kettle mutters. Your fingers come back one at a time.') };
+  if (by('rocker', 60)) return { label: 'Rock a while', fn: () => daily('rock', 'Creak, creak. Josie climbs up too, and brings a wooden spoon.') };
   return homeContext();
 }
 function pantry() {

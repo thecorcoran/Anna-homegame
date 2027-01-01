@@ -88,7 +88,7 @@ function addFlowers(add) {
   if (g.xt) { const s = 0.18 + g.xt.s * 0.92; if (g.pov) add('xtree', XT.x, XT.y, 1, s, s); else add('fir', XT.x, XT.y, 1, s * 1.5, s * 1.6); }
   if (q) { const e = roadXY(q.y), o = 24 + 24 * Math.max(0, 1 - Math.abs(q.y - STAND.y) / 170), s = e.uy < 0 ? 1 : -1, a = Math.atan2(e.uy * s, e.ux * s); add('car_c' + q.i, e.x - Math.sin(a) * o, e.y + Math.cos(a) * o, a, 2.7, 2.7); }
 }
-function addXmas(add) { const g = state, X = g.xmas; if (!X) return; const s = 0.42 + X.s * 0.72, [x, y] = F.xtree; if (!g.pov) add('fir', x, y, 0, s * 1.5, s * 1.35); else add('xtreeIn', x, y, 0.4, s, s);
+function addXmas(add) { const g = state, X = g.xmas; if (!X) return; const s = 0.42 + X.s * 0.72, [x, y] = F.xtree; if (!glOn()) add('fir', x, y, 0, s * 1.5, s * 1.35); else add('xtreeIn', x, y, 0.4, s, s);
   const put = (u, v, k, m) => { const hh = Math.max(0, Math.min(1, 1 - (v * 420 - 54) / 304)), r = (27 * (1 - hh) + 2.5) * s, a = Math.PI / 2 - (u * 430 - 215) / (148 * (1 - hh) + 22) * 1.35 + m; add('orn_' + k, x + Math.cos(a) * r, y + Math.sin(a) * r, a, 0.62, 0.62, { zOffset: (7 + hh * 66) * s, noShadow: 1, d: 4 }); }; for (const o of X.orn) { put(o.u, o.v, o.k, 0); put(o.u, o.v, o.k, Math.PI); }
   if (X.lights) for (let i = 0; i < 40; i++) { const u = i / 40, a = i * 1.1, r = (27 * (1 - u) + 1) * s; if (Math.sin((g.time || 0) * 2.4 + i * 1.7) > -0.4) add('orn_l' + i % 4, x + Math.cos(a) * r, y + Math.sin(a) * r, a, 0.45, 0.45, { zOffset: (7 + u * 68) * s, noShadow: 1, d: 5 }); } if (X.star) add('orn_star', x, y, (g.time || 0) * 0.3, 0.95, 0.95, { zOffset: 76 * s, noShadow: 1, d: 6 }); }
 function initFlowers() {

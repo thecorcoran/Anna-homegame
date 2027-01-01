@@ -95,5 +95,5 @@ function tendKids(dt) {
     else if (k.job === 'mow') { if (!mowTime()) return finished(k, 'The grass is asleep.'); const t = k.go && k.go.length && !cutHere(...k.go) ? k.go : k.go = lawnCells().filter(q => !cutHere(...q)).reduce((b, q) => { const d = Math.abs(q[0] - k.x) * 2 + Math.abs(q[1] - k.y); return d < b[1] ? [q, d] : b; }, [null, 1e9])[0]; if (!t) return finished(k, 'It’s all mowed!'); if (walkTo(k, t[0], t[1], dt, 9, 150)) { cutAt(t[0], t[1], 12); k.go = null; if ((k.rows2 = (k.rows2 || 0) + 1) % 25 === 0) did(k, 'stripes of grass'); } }
     else if (k.job === 'josie') { if (walkTo(k, JOSIE.x + 30, JOSIE.y + 6, dt)) { k.a = 3.14; if (g.minded !== g.w && wait(k, 14)) { g.minded = g.w; peace(1); did(k, 'very good beetles'); toast(`${nameOf(k.n)} and Josie found a very good beetle. +1 peace`); } } }
   });
-  tendStand(dt);
+  tendStand(dt); tendMail(dt);
 }

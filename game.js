@@ -112,6 +112,7 @@ function context() {
   if (near(DOOR, 50)) return { label: 'Go inside', fn: () => goIn() };
   if (g.roof < 6 && near(LADDER, 46)) return { label: `Patch the roof: ${g.shakes}/${6 - g.roof} shakes`, fn: () => { const p = PLANS[0]; if (short(p)) toast('You need cedar shakes. Fell a cedar, carry it to the woodshed, and split it on the block.'); else { build(p); toast(p.done); } } };
   if (g.fence < 4 && near(STAKES, 46)) return { label: `Deer fence: side ${g.fence + 1} of 4`, fn: () => { if (g.stakes + g.poles < 2) return toast('Each side takes 2 fence posts. Split cedar posts in the woodshed, or use hazel poles.'); const a = Math.min(2, g.stakes); g.stakes -= a; g.poles -= 2 - a; g.fence++; AudioFX.playChop(true); fenceDone(); } };
+  { const m = mailContext(); if (m) return m; }
   { const y = yardContext(); if (y) return y; }
   if (near(SWING, 74)) return { label: 'Get on the swing', fn: startSwing };
   if (g.w > 1 || g.year > 1) { const s = g.stumps.find(o => !o.stool && near(o, 48)); if (s) return { label: 'Plant a fir seedling', fn: () => { g.stumps.splice(g.stumps.indexOf(s), 1); g.seedlings.push({ x: s.x, y: s.y, a: s.a }); burst(s.x, s.y, 4, '#6db35a', 8); AudioFX.playPickup(); if (g.seedlings.length === 1) toast('Rose stamped the dirt down and told it to be good.'); } }; }
@@ -221,7 +222,7 @@ function startWeek(work) {
   if (g.hensIn) g.nest = Math.min(12, g.nest + (g.built.coop ? 5 : 3) + (g.flock || 0) / 2);
   if (food() < 4 && friends() && g.w - (g.boxed || -9) > 2) { g.boxed = g.w; g.q.push('box'); }
   g.fireOn = 0; g.stick = null; if (g.hunt && g.hunt.w !== g.w) g.hunt = null; g.cut = {}; g.cutN = 0; sodKey = ''; if (g.w === 14 && g.oldLooks) { const o = JSON.parse(g.oldLooks); for (const k in o) if (g.looks[k] && greens.includes(g.looks[k].top)) g.looks[k] = o[k]; g.oldLooks = null; } if (g.w === 7 && !g.xmas) g.xmas = { s: 0.7, orn: [], star: 0, lights: 0 }; if (g.w === 13) g.q.push('patrick');
-  growWeek(); growFlowers(); fitRooms(); applyAges(); makeTeam(); marks(); const c = WHEN[g.w]; if (c && CARDS[c](g)) g.q.push(c); if (g.w === 7 && g.toys) peace(Math.min(3, g.toys)); if (!g.q.length) g.mode = 'play';
+  growWeek(); growFlowers(); sortMail(); fitRooms(); applyAges(); makeTeam(); marks(); const c = WHEN[g.w]; if (c && CARDS[c](g)) g.q.push(c); if (g.w === 7 && g.toys) peace(Math.min(3, g.toys)); if (!g.q.length) g.mode = 'play';
 }
 const feast = (g, n, up) => { eat(n); peace(up); g.feasts++; }, dish = (g, up) => g.meals.length ? [[`Serve the ${g.meals[0].n.toLowerCase()}. +${up} peace`, '', () => { g.meals.shift(); peace(up); g.feasts++; }]] : [];
 const CARDS = {
@@ -241,7 +242,7 @@ function jobs() {
   const g = state, o = [], P = (c, t) => c && o.push(t), n = k => g.plots.filter(k).length;
   P(g.hunt && g.hunt.L.length, g.hunt && `${g.hunt.k === 'egg' ? 'Find the eggs' : 'Find the shamrocks'}: ${g.hunt.L.length} left`); P(g.w === 7 && g.xmas && g.gifts !== g.year, 'Open the presents!'); P(g.w >= 7 && g.w < 10 && g.crib !== g.year, 'Put the baby in the manger'); P((g.w === 14 || g.w === 15) && !(g.eggBowl || []).length, 'Dye Easter eggs in the kitchen'); P(g.cust && g.cust.st === 'wait', 'Honk! Run to the flower stand'); P(g.dry < need(), 'Dry wood for tonight'); P(g.cook, `Finish making the ${g.cook && g.cook.n.toLowerCase()}`); P(!g.meals.length && !g.cook, RECIPES.some(canCook) ? 'Go in and make supper' : 'Find something to cook'); P(!g.barnOpen && !g.ruin, 'See what’s in the barn'); P(!g.braced && !g.ruin && g.w > 1, `Barn posts: ${g.posts}/8 green logs`);
   P(g.beds.some(blooming), 'Cut flowers for the stand'); P(g.w < 5 && g.xt.wet !== g.w, 'Water the Christmas tree'); P(g.w > 4 && g.w < 9 && !g.xmas, 'Cut your Christmas tree'); P(g.xmas && !g.xmas.orn.length, 'Trim the Christmas tree'); P(!g.visited.walt && !g.visited.ng, 'Visit a neighbor'); P(n(x => x.crop !== 'kale' && ripe(x)), 'Harvest the garden'); P(n(x => x.crop === 'kale' && x.age >= 2), 'Pick kale'); P(n(x => x.weed), 'Weed the garden'); P(n(x => !x.crop) && !asleep(), 'Plant the empty rows'); P(g.goat && !g.milked, 'Milk Dorcas');
-  P(g.nest, 'Gather the eggs'); P(g.roof < 6, g.shakes >= 6 - g.roof ? 'Patch the roof' : g.bolts ? 'Split shakes in the woodshed' : 'Fell a cedar for roof shakes'); P(g.fence < 4, g.stakes + g.poles > 1 ? `Build the deer fence ${g.fence}/4` : 'Split posts for a deer fence'); P(Object.keys(SOFT).some(k => g.pantry[k] > 3), 'Put food up in the larder'); P(g.braced && !g.hensIn && g.w > 2, `Hazel poles for a hen pen ${Math.min(4, g.poles)}/4`); P(g.barnOpen && !g.ruin && g.toys < 3 && (g.w < 7 || g.w > 16), `Carve toys for Christmas ${g.toys}/3`); P(!g.built.little && g.roof >= 6 && g.w > 1, `Little house for Nana and Papa: ${Math.min(14, g.green)}/14 logs`); P(food() < 6, 'Drive to the store'); P(Object.keys(g.seenPlaces || {}).length < PLACES.length, `Places visited: ${Object.keys(g.seenPlaces || {}).length}/${PLACES.length}`); P(mowTime() && g.mowWeek !== g.year * 24 + g.w && g.w % 3 === 1, 'Mow the grass'); P(!g.played, 'Play with Josie'); P(!g.swung, 'Try the swing'); P(g.w < 6 && g.items.some(i => i.k === 'mushroom'), 'Chanterelles under the firs'); P(g.w > 1 && g.seedlings.length < 3, `Plant seedlings ${g.seedlings.length}/3`);
+  P(g.nest, 'Gather the eggs'); P(g.roof < 6, g.shakes >= 6 - g.roof ? 'Patch the roof' : g.bolts ? 'Split shakes in the woodshed' : 'Fell a cedar for roof shakes'); P(g.fence < 4, g.stakes + g.poles > 1 ? `Build the deer fence ${g.fence}/4` : 'Split posts for a deer fence'); P(Object.keys(SOFT).some(k => g.pantry[k] > 3), 'Put food up in the larder'); P(g.braced && !g.hensIn && g.w > 2, `Hazel poles for a hen pen ${Math.min(4, g.poles)}/4`); P(g.barnOpen && !g.ruin && g.toys < 3 && (g.w < 7 || g.w > 16), `Carve toys for Christmas ${g.toys}/3`); P(!g.built.little && g.roof >= 6 && g.w > 1, `Little house for Nana and Papa: ${Math.min(14, g.green)}/14 logs`); P(food() < 6, 'Drive to the store'); P(Object.keys(g.seenPlaces || {}).length < PLACES.length, `Places visited: ${Object.keys(g.seenPlaces || {}).length}/${PLACES.length}`); P(mailN(), `Check the mail (${mailN()})`); P(g.w > 12 && g.w % 3 === 2 && !(g.tripN) && g.cash > 9, 'Go on a road trip, from the garage'); P(mowTime() && g.mowWeek !== g.year * 24 + g.w && g.w % 3 === 1, 'Mow the grass'); P(!g.played, 'Play with Josie'); P(!g.swung, 'Try the swing'); P(g.w < 6 && g.items.some(i => i.k === 'mushroom'), 'Chanterelles under the firs'); P(g.w > 1 && g.seedlings.length < 3, `Plant seedlings ${g.seedlings.length}/3`);
   return o.slice(0, 4);
 }
 
@@ -311,7 +312,7 @@ function paintGround(snow, vs) {
 function sceneOut(add, co, si) {
   const g = state, L = g.load;
   for (const t of g.trees) { const k = KIND[t.type]; const s = leafOf(k.stack); add(s, t.x, t.y, t.a, k.scale, k.gap, { wobble: t.wob, wobbleX: t.wx * co - t.wy * si, wobbleY: t.wx * si + t.wy * co, hitFlash: t.fl }); }
-  addFlowers(add); if (g.scene !== 'drive') addYard(add); add('paintcan', PAINTCAN.x, PAINTCAN.y, 0, 1.8, 1.8);
+  addFlowers(add); if (g.scene !== 'drive') addYard(add); addMail(add); add('paintcan', PAINTCAN.x, PAINTCAN.y, 0, 1.8, 1.8);
   for (const t of g.far) add('fir', t.x, t.y, t.a, 2.9, 3);
   for (const t of g.stumps) add(t.stool ? 'stool' : 'stump', t.x, t.y, t.a, 2.3, 1.8); for (const t of g.seedlings) { const a = t.age || 0; a < 7 ? add('seedling', t.x, t.y, t.a, 2 + a * 0.12, 2 + a * 0.12) : add('fir', t.x, t.y, t.a, 0.7 + a * 0.075, 0.7 + a * 0.078); } addYears(add);
   for (const t of g.items) add(ITEM[t.k], t.x, t.y, t.a, 2, 1.6); for (const t of g.plots) { if (t.crop) add(t.crop !== 'potato' && t.age < 2 || t.age < 1 ? 'sprout' : t.crop === 'squash' ? 'squashP' : t.crop, t.x, t.y, t.x, 2, 2); if (t.weed) add('fern', t.x + 9, t.y + 8, t.y, 1.5, 1.6); }
@@ -333,7 +334,7 @@ function sceneOut(add, co, si) {
 }
 function render() {
   if (closeup) return closeup.draw(ctx, innerWidth, innerHeight);
-  if (povOn()) return renderPOV();
+  if (glOn()) return renderPOV();
   if (state.scene === 'in') return renderInside();
   const g = state, w = innerWidth, h = innerHeight, sk = reduced ? 0 : g.shake, cx = w / 2 + (Math.random() - 0.5) * sk, cy = h * 0.52 + (Math.random() - 0.5) * sk, zoom = g.zoom * (g.scene === 'drive' && !g.foot ? 0.62 : 1), A = g.cameraAngle, co = Math.cos(A), si = Math.sin(A), snow = snowy();
   ctx.fillStyle = '#17331f'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(cx, cy); ctx.scale(zoom, zoom * 0.76); ctx.rotate(A); ctx.translate(-g.camX, -g.camY);
